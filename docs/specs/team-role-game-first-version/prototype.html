@@ -1,0 +1,1052 @@
+<!--
+  prototype shell: the review chrome every prototype starts from.
+
+  Keep this comment in the prototype you grow from here: it is the contract,
+  and later turns work from that file rather than from this one.
+
+  Contract (extend product screens; keep the review shell):
+  - Product:  .sh-stage contains only end-user product UI. Keep review notes,
+               rationale, instructions, and approval controls in conversation.
+  - Screens:  <section data-screen="slug" data-title="Label"> inside .sh-stage.
+               The selector, arrow keys, and #hash routing build themselves.
+               Use one option per product destination or distinct surface,
+               named by its product role. Keep baselines, variants, comparison
+               labels, steps, indexes, and progress out of names and states.
+               Links may use href="#slug".
+  - States:   "Default" is automatic. A screen declares only representative
+               presets in data-states="Empty,Error". Use natural, screen-specific
+               names. Reserve presets for important multi-step results, forced
+               data or errors, or materially different structure; keep one-click
+               and transient states as interactions. Use data-when="Empty" on
+               preset-only elements. Call prototypeShell.setState("Name") on
+               entry and setState("Default") on exit, including when repeated
+               actions cross a preset condition.
+  - Viewport: "vp (m)" cycles full / 390 / 768. The 390 preset is a
+               fixed-height, internally scrolling phone frame. Start a
+               mobile-first prototype by adding class="sh-vp-390" to <body>
+               (or a bootstrap classList.add before the chrome script runs).
+  - Pinning:  keep in-frame bars (tab bars, CTAs) inside the phone with
+               position: sticky; position: fixed pins to the browser window.
+  - Tokens:   replace the project-tokens block with project tokens copied
+               verbatim. Map differing names to --background, --foreground, and
+               --font afterwards; replace network fonts with a system stack and
+               note that substitution. Without a design system, keep this
+               palette as the finished style. When the project ships dark
+               tokens, copy them under .sh-theme-dark, which the shell sets
+               on both the root element and body, so :root.sh-theme-dark and
+               body.sh-theme-dark work too. A .dark class or a
+               prefers-color-scheme media query copied verbatim would follow
+               the reviewer's system instead of the toggle.
+  - Theme:    the light / dark switch (t) changes the product surface only.
+               It appears only when a .sh-theme-dark rule declares dark tokens,
+               so a prototype without them carries no theme control. Prototypes
+               always load light; the review bar keeps its own dark styling in
+               both themes so it still reads as chrome.
+  - Placeholders: .wf-pic stands in for pictures the prototype has no real
+               files for. Use real text everywhere text belongs.
+
+  - Chrome:   Keep exactly the screen selector, selected-screen state selector,
+               viewport cycle, and theme toggle.
+
+  Self-contained by design: no build, no framework, no network.
+-->
+<meta charset="utf-8">
+<title>팀장/팀원 체험 프로토타입</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* ── project tokens: copied verbatim from app/globals.css (taupe preset) ── */
+  :root {
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.147 0.004 49.3);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.147 0.004 49.3);
+    --primary: oklch(0.214 0.009 43.1);
+    --primary-foreground: oklch(0.986 0.002 67.8);
+    --secondary: oklch(0.96 0.002 17.2);
+    --secondary-foreground: oklch(0.214 0.009 43.1);
+    --muted: oklch(0.96 0.002 17.2);
+    --muted-foreground: oklch(0.547 0.021 43.1);
+    --accent: oklch(0.96 0.002 17.2);
+    --accent-foreground: oklch(0.214 0.009 43.1);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.922 0.005 34.3);
+    --input: oklch(0.922 0.005 34.3);
+    --ring: oklch(0.714 0.014 41.2);
+    --chart-1: oklch(0.845 0.143 164.978);
+    --chart-2: oklch(0.696 0.17 162.48);
+    --chart-3: oklch(0.596 0.145 163.225);
+    --chart-4: oklch(0.508 0.118 165.612);
+    --chart-5: oklch(0.432 0.095 166.913);
+    --radius: 0.625rem;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.147 0.004 49.3);
+    --font: "Inter", system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    --line: var(--border);
+  }
+  .sh-theme-dark {
+    --background: oklch(0.147 0.004 49.3);
+    --foreground: oklch(0.986 0.002 67.8);
+    --card: oklch(0.214 0.009 43.1);
+    --card-foreground: oklch(0.986 0.002 67.8);
+    --popover: oklch(0.214 0.009 43.1);
+    --popover-foreground: oklch(0.986 0.002 67.8);
+    --primary: oklch(0.922 0.005 34.3);
+    --primary-foreground: oklch(0.214 0.009 43.1);
+    --secondary: oklch(0.268 0.011 36.5);
+    --secondary-foreground: oklch(0.986 0.002 67.8);
+    --muted: oklch(0.268 0.011 36.5);
+    --muted-foreground: oklch(0.714 0.014 41.2);
+    --accent: oklch(0.268 0.011 36.5);
+    --accent-foreground: oklch(0.986 0.002 67.8);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.547 0.021 43.1);
+  }
+
+  /* ── review chrome (sh-*): keep; extend product styles elsewhere ── */
+  * { box-sizing: border-box }
+  body {
+    margin: 0; padding: 0 0 40px;
+    background: var(--background, #f6f6f6); color: var(--foreground, #3a3a3a);
+    font-family: var(--font, system-ui, sans-serif);
+  }
+  .sh-bar {
+    position: sticky; top: 0; z-index: 999;
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    padding: 8px 12px; background: #191a1c; color: #d7d7d7;
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .sh-bar b, .sh-control-label { color: #8a8f98; font-weight: 500 }
+  .sh-control { display: inline-flex; gap: 5px; align-items: center }
+  .sh-bar button {
+    border: 1px solid #3a3d42; background: none; color: inherit;
+    font: inherit; padding: 2px 9px; border-radius: 99px; cursor: pointer;
+  }
+  .sh-bar select {
+    width: 170px; border: 1px solid #3a3d42; background: #232428; color: inherit;
+    font: inherit; padding: 3px 28px 3px 9px; border-radius: 7px; cursor: pointer;
+    color-scheme: dark;
+  }
+  #sh-screen { width: 190px }
+  .sh-bar button.on { background: #d7d7d7; color: #191a1c; border-color: #d7d7d7 }
+  .sh-theme { display: inline-flex; border: 1px solid #3a3d42; border-radius: 99px; overflow: hidden }
+  .sh-theme button { border: 0; border-radius: 0; padding: 2px 10px }
+  .sh-spacer { flex: 1 }
+  .sh-stage { max-width: 960px; margin: 0 auto; padding: 12px 16px 0 }
+  [hidden] { display: none !important }
+
+  /* viewport presets */
+  .sh-vp-390 .sh-stage {
+    max-width: 390px; background: var(--background, #f6f6f6);
+    border: 10px solid #191a1c; border-radius: 28px;
+    padding: 16px 12px; height: min(844px, calc(100dvh - 52px));
+    overflow-y: auto; margin-top: 12px;
+  }
+  .sh-vp-768 .sh-stage {
+    max-width: 768px; border: 1px solid #c4c4c4; border-radius: 12px;
+    padding: 16px; margin-top: 12px;
+  }
+
+  /* placeholders */
+  .wf-pic  { border-radius: 4px; background:
+             repeating-linear-gradient(45deg, #e9e9e9, #e9e9e9 6px, #f2f2f2 6px, #f2f2f2 12px) }
+  .sh-theme-dark .wf-pic { background: repeating-linear-gradient(45deg,
+             color-mix(in srgb, var(--foreground) 16%, transparent) 0 6px,
+             color-mix(in srgb, var(--foreground) 8%, transparent) 6px 12px) }
+
+  /* ── product styles ── */
+  .card { background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.4); padding: 20px }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: var(--radius); border: 1px solid transparent; font: 500 14px var(--font); cursor: pointer; background: var(--primary); color: var(--primary-foreground); transition: transform .12s, opacity .2s }
+  .btn:active { transform: scale(.97) }
+  .btn.outline { background: var(--background); color: var(--foreground); border-color: var(--border) }
+  .btn.lg { height: 48px; font-size: 16px; padding: 0 22px }
+  .btn.block { width: 100% }
+  .btn:disabled { opacity: .45; cursor: not-allowed }
+  .muted { color: var(--muted-foreground) }
+  .small { font-size: 13px }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 500; background: var(--secondary); color: var(--secondary-foreground); border: 1px solid var(--border) }
+  .badge.win { background: color-mix(in oklch, var(--chart-2) 22%, var(--background)); border-color: color-mix(in oklch, var(--chart-3) 45%, transparent); color: var(--chart-5) }
+  .sh-theme-dark .badge.win { color: var(--chart-1) }
+  h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.01em }
+  .stack { display: flex; flex-direction: column; gap: 12px }
+  .row { display: flex; gap: 12px; align-items: center }
+  .phone { max-width: 400px; margin: 0 auto }
+  .field { display: flex; flex-direction: column; gap: 6px }
+  .field label { font-size: 14px; font-weight: 500 }
+  .input { height: 44px; border-radius: var(--radius); border: 1px solid var(--input); padding: 0 12px; font: 16px var(--font); background: var(--background); color: var(--foreground) }
+  .input.code { letter-spacing: .3em; font-size: 22px; text-align: center; font-variant-numeric: tabular-nums }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 600 }
+  .brand .logo { width: 28px; height: 28px; border-radius: 8px; background: var(--primary); color: var(--primary-foreground); display: grid; place-items: center; font-size: 15px }
+
+  /* role picker */
+  .role { text-align: left; padding: 18px; border-radius: calc(var(--radius) * 1.4); border: 2px solid var(--border); background: var(--card); color: var(--card-foreground); cursor: pointer; font: inherit; display: flex; gap: 14px; align-items: center; transition: border-color .2s, transform .15s }
+  .role:hover { transform: translateY(-2px) }
+  .role.sel { border-color: var(--primary) }
+  .role .ico { font-size: 34px; line-height: 1 }
+  .role b { font-size: 17px }
+
+  /* gauges */
+  .gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+  .gauge { position: relative }
+  .gauge .lbl { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted-foreground); margin-bottom: 4px }
+  .gauge .lbl b { color: var(--foreground); font-variant-numeric: tabular-nums }
+  .track { height: 10px; border-radius: 99px; background: var(--muted); overflow: hidden }
+  .fill { height: 100%; border-radius: 99px; background: var(--chart-3); transition: width .7s cubic-bezier(.3,1.4,.5,1) }
+  .gauge.b .fill { background: var(--chart-1) }
+  .delta { position: absolute; right: 0; top: -6px; font-weight: 700; font-size: 15px; opacity: 0; pointer-events: none }
+  .delta.up { color: var(--chart-4) }
+  .delta.down { color: var(--destructive) }
+  .delta.show { animation: floatUp 1.1s ease-out }
+  @keyframes floatUp { 0% { opacity: 0; transform: translateY(6px) scale(.8) } 20% { opacity: 1; transform: translateY(-4px) scale(1.15) } 100% { opacity: 0; transform: translateY(-26px) } }
+
+  /* situation card */
+  .sit-top { display: flex; justify-content: space-between; align-items: center }
+  .dots { display: flex; gap: 4px }
+  .dots i { width: 8px; height: 8px; border-radius: 99px; background: var(--muted); display: block; transition: background .3s, width .3s }
+  .dots i.done { background: var(--chart-3) }
+  .dots i.now { background: var(--primary); width: 18px }
+  .sit { position: relative; overflow: hidden }
+  .sit.enter { animation: cardIn .45s cubic-bezier(.2,1.2,.4,1) }
+  @keyframes cardIn { from { opacity: 0; transform: translateX(40px) rotate(2deg) } to { opacity: 1; transform: none } }
+  .sit.shake { animation: shake .45s }
+  @keyframes shake { 20%,60% { transform: translateX(-6px) } 40%,80% { transform: translateX(6px) } }
+  .clock { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: var(--primary); color: var(--primary-foreground) }
+  .clock .pulse { width: 7px; height: 7px; border-radius: 99px; background: var(--chart-1); animation: pulse 1.2s infinite }
+  @keyframes pulse { 50% { opacity: .25 } }
+  .who { display: flex; gap: 12px; align-items: flex-start; margin-top: 14px }
+  .face { flex: none; width: 52px; height: 52px; border-radius: 99px; background: var(--secondary); display: grid; place-items: center; font-size: 28px; border: 1px solid var(--border); transition: transform .3s }
+  .face.pop { animation: pop .5s }
+  @keyframes pop { 40% { transform: scale(1.25) rotate(-8deg) } }
+  .bubble { position: relative; background: var(--secondary); border-radius: 4px 14px 14px 14px; padding: 10px 12px; font-size: 15px; line-height: 1.55 }
+  .sit h3 { font-size: 19px; margin-top: 14px }
+  .choices { display: flex; flex-direction: column; gap: 8px; margin-top: 16px }
+  .choice { text-align: left; font: inherit; font-size: 15px; padding: 13px 14px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--background); color: var(--foreground); cursor: pointer; display: flex; gap: 10px; align-items: center; transition: transform .15s, border-color .2s, opacity .3s, background .2s }
+  .choice:hover:not(:disabled) { border-color: var(--ring); transform: translateX(3px) }
+  .choice .k { flex: none; width: 24px; height: 24px; border-radius: 6px; background: var(--muted); display: grid; place-items: center; font-size: 12px; font-weight: 600 }
+  .choice.picked { border-color: var(--primary); background: var(--secondary) }
+  .choice:disabled:not(.picked) { opacity: .35 }
+  .react { margin-top: 14px; padding: 12px 14px; border-radius: var(--radius); border: 1px dashed var(--ring); font-size: 15px; line-height: 1.5; animation: reactIn .4s ease-out }
+  @keyframes reactIn { from { opacity: 0; transform: translateY(8px) } }
+  .stamp { position: absolute; z-index: 2; left: 30px; top: 150px; background: var(--card); font-weight: 800; font-size: 13px; letter-spacing: .05em; padding: 4px 10px; border: 2px solid currentColor; border-radius: 6px; transform: rotate(-12deg); opacity: 0 }
+  .stamp.show { animation: stamp .5s forwards }
+  @keyframes stamp { 0% { opacity: 0; transform: rotate(-12deg) scale(2.2) } 60% { opacity: 1; transform: rotate(-12deg) scale(.9) } 100% { opacity: 1; transform: rotate(-12deg) scale(1) } }
+  .stamp.good { color: var(--chart-4) }
+  .stamp.bad { color: var(--destructive) }
+  .stamp.meh { color: var(--muted-foreground) }
+
+  /* comic scene */
+  .scene { position: relative; height: 150px; margin: 12px -4px 0; border-radius: var(--radius); overflow: hidden;
+           background: linear-gradient(var(--secondary) 0 78%, color-mix(in oklch, var(--muted-foreground) 14%, var(--secondary)) 78% 100%); border: 1px solid var(--border) }
+  .scene .wall { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; opacity: .5; font-size: 16px }
+  .actor { position: absolute; transform: translateX(-50%); line-height: 1 }
+  .actor > span { display: inline-block }
+  .sfx { position: absolute; right: 10px; top: 10px; font-weight: 900; font-size: 15px; padding: 4px 10px; border-radius: 8px;
+         background: var(--background); color: var(--foreground); border: 2px solid var(--foreground); transform: rotate(8deg);
+         box-shadow: 3px 3px 0 var(--foreground); animation: sfxIn .5s cubic-bezier(.2,1.6,.4,1) }
+  @keyframes sfxIn { 0% { transform: rotate(8deg) scale(0) } 100% { transform: rotate(8deg) scale(1) } }
+  .scene.swap .actor { animation: actorIn .45s cubic-bezier(.2,1.4,.4,1) backwards }
+  @keyframes actorIn { from { opacity: 0; transform: translateX(-50%) translateY(20px) scale(.5) } }
+  .a-walkR { animation: walkR 1s ease-out, bob 1.4s ease-in-out 1s infinite }
+  @keyframes walkR { from { transform: translateX(160px) } 60% { transform: translateX(-6px) rotate(-4deg) } }
+  .a-run { animation: run .5s ease-in-out infinite }
+  @keyframes run { 0%,100% { transform: translateX(-8px) rotate(-6deg) } 50% { transform: translateX(8px) rotate(6deg) translateY(-4px) } }
+  .a-bob { animation: bob 1.4s ease-in-out infinite }
+  @keyframes bob { 50% { transform: translateY(-6px) } }
+  .a-bounce { animation: bounceA .7s cubic-bezier(.3,0,.6,1) infinite }
+  @keyframes bounceA { 0%,100% { transform: translateY(0) scaleY(.92) } 50% { transform: translateY(-18px) scaleY(1.05) } }
+  .a-jump { animation: jumpA 1s ease-in-out infinite }
+  @keyframes jumpA { 0%,100% { transform: translateY(0) rotate(0) } 50% { transform: translateY(-40px) rotate(180deg) } }
+  .a-float { animation: floatA 2.2s ease-in-out infinite }
+  @keyframes floatA { 0%,100% { transform: translateY(0) rotate(-6deg) } 50% { transform: translateY(-12px) rotate(6deg) } }
+  .a-spin { animation: spinA 1.6s linear infinite }
+  @keyframes spinA { to { transform: rotate(360deg) } }
+  .a-shake, .a-buzz { animation: shakeA .35s linear infinite }
+  @keyframes shakeA { 25% { transform: translateX(-3px) rotate(-4deg) } 75% { transform: translateX(3px) rotate(4deg) } }
+  .a-wobble, .a-swagger { animation: wobbleA 1.2s ease-in-out infinite }
+  @keyframes wobbleA { 25% { transform: rotate(-10deg) } 75% { transform: rotate(10deg) } }
+  .a-dance { animation: danceA .6s ease-in-out infinite }
+  @keyframes danceA { 0%,100% { transform: rotate(-14deg) translateY(0) } 50% { transform: rotate(14deg) translateY(-10px) } }
+  .a-pop, .a-clink { animation: popA 1.4s ease-in-out infinite }
+  @keyframes popA { 0%,100% { transform: scale(1) } 15% { transform: scale(1.35) } 30% { transform: scale(.95) } }
+  .a-pulse { animation: pulseA 1s ease-in-out infinite }
+  @keyframes pulseA { 50% { transform: scale(1.15); opacity: .7 } }
+  .a-drop { animation: dropA .7s cubic-bezier(.5,0,.5,1.6) backwards, bob 1.6s ease-in-out .7s infinite }
+  @keyframes dropA { from { transform: translateY(-160px) } }
+  .a-droop { animation: droopA 1.6s ease-in-out infinite }
+  @keyframes droopA { 50% { transform: translateY(6px) scaleY(.85) rotate(-6deg) } }
+  .a-nod { animation: nodA 1s ease-in-out infinite }
+  @keyframes nodA { 50% { transform: rotate(8deg) translateY(3px) } }
+  .bubble .caret { display: inline-block; width: 2px; height: 1em; background: currentColor; vertical-align: -2px; animation: pulse .8s infinite }
+  .sit h3.slam { animation: slam .45s cubic-bezier(.2,1.6,.4,1) }
+  @keyframes slam { from { transform: scale(1.6); opacity: 0 } }
+
+  .badge.follow { background: color-mix(in oklch, var(--chart-1) 25%, var(--background)); border-color: var(--chart-3); animation: slam .5s cubic-bezier(.2,1.6,.4,1) }
+  .scene { border: 3px solid var(--foreground); border-radius: 6px;
+           background-color: var(--secondary);
+           background-image: radial-gradient(color-mix(in oklch, var(--foreground) 12%, transparent) 1.2px, transparent 1.6px),
+                             linear-gradient(transparent 78%, color-mix(in oklch, var(--muted-foreground) 18%, var(--secondary)) 78%);
+           background-size: 9px 9px, 100% 100% }
+  .scene::after { content: ""; position: absolute; inset: -40%; pointer-events: none; opacity: 0;
+           background: repeating-conic-gradient(from 0deg, color-mix(in oklch, var(--foreground) 22%, transparent) 0 2deg, transparent 2deg 12deg);
+           -webkit-mask: radial-gradient(circle, transparent 28%, #000 60%); mask: radial-gradient(circle, transparent 28%, #000 60%) }
+  .scene.punch { animation: punchCam .5s cubic-bezier(.2,1.5,.4,1) }
+  .scene.punch::after { animation: speed .7s ease-out }
+  @keyframes punchCam { 0% { transform: scale(1) } 25% { transform: scale(1.07) rotate(-1.5deg) } 50% { transform: scale(.98) rotate(1deg) } 100% { transform: none } }
+  @keyframes speed { 0% { opacity: 0; transform: rotate(0) } 20% { opacity: 1 } 100% { opacity: 0; transform: rotate(25deg) } }
+  .pop-burst { position: absolute; left: 50%; top: 50%; pointer-events: none; z-index: 1 }
+  .pop-burst i { position: absolute; font-style: normal; font-size: 22px; transform: translate(-50%,-50%); animation: burstOut .9s ease-out forwards; opacity: 0 }
+  @keyframes burstOut { 0% { opacity: 1; transform: translate(-50%,-50%) scale(.3) } 70% { opacity: 1 } 100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1.1) rotate(40deg) } }
+  .sfx { border: 0; border-radius: 0; box-shadow: none; padding: 16px 20px; font-size: 16px;
+         background: var(--chart-1); color: oklch(0.2 0.03 165);
+         clip-path: polygon(50% 0, 61% 18%, 82% 6%, 78% 30%, 100% 34%, 84% 52%, 100% 70%, 77% 72%, 82% 96%, 61% 82%, 50% 100%, 39% 82%, 18% 96%, 23% 72%, 0 70%, 16% 52%, 0 34%, 22% 30%, 18% 6%, 39% 18%);
+         right: 4px; top: 2px; animation: sfxIn .5s cubic-bezier(.2,1.6,.4,1), sfxWiggle 1.6s ease-in-out .5s infinite }
+  @keyframes sfxWiggle { 50% { transform: rotate(3deg) scale(1.06) } }
+  .actor > span { filter: drop-shadow(2px 3px 0 color-mix(in oklch, var(--foreground) 25%, transparent)) }
+  .choice { padding: 11px 13px }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+  .ccard { position: relative; font: inherit; text-align: left; cursor: pointer; padding: 8px 9px; border-radius: 8px;
+           border: 2px solid var(--foreground); background: var(--card); color: var(--card-foreground);
+           box-shadow: 3px 3px 0 var(--foreground); transition: transform .15s, box-shadow .15s, opacity .3s }
+  .ccard:hover:not(:disabled) { transform: translateY(-3px) rotate(-1.5deg) }
+  .ccard .ci { font-size: 20px; line-height: 1 }
+  .ccard b { display: block; font-size: 12px; margin-top: 4px }
+  .ccard span.cd { display: block; font-size: 11px; color: var(--muted-foreground); line-height: 1.35; margin-top: 2px }
+  .ccard.armed { background: var(--chart-1); color: oklch(0.2 0.03 165); transform: translateY(-6px) rotate(-2deg); animation: armed 1s ease-in-out infinite }
+  .ccard.armed span.cd { color: oklch(0.3 0.04 165) }
+  @keyframes armed { 50% { transform: translateY(-9px) rotate(2deg) } }
+  .ccard.used { opacity: .35; box-shadow: none; transform: none; cursor: not-allowed; filter: grayscale(1) }
+  .ccard.used::after { content: "사용함"; position: absolute; right: 6px; top: 6px; font-size: 10px; font-weight: 800; border: 1.5px solid currentColor; border-radius: 4px; padding: 0 4px; transform: rotate(10deg) }
+  .ccard.flip { animation: flip .5s }
+  @keyframes flip { 50% { transform: rotateY(90deg) scale(1.1) } }
+  .timer { display: flex; align-items: center; gap: 8px; margin-top: 10px }
+  .timer .tt { flex: 1; height: 8px; border-radius: 99px; background: var(--muted); overflow: hidden; border: 1.5px solid var(--foreground) }
+  .timer .tf { height: 100%; width: 100%; background: var(--chart-2); transition: width .1s linear, background .3s }
+  .timer b { font-variant-numeric: tabular-nums; font-size: 14px; min-width: 28px; text-align: right }
+  .sit.hurry .tf { background: var(--destructive) }
+  .sit.hurry .timer b { color: var(--destructive); animation: pop .5s infinite }
+  .sit.hurry { animation: hurry .25s linear infinite }
+  @keyframes hurry { 50% { transform: translateX(1.5px) rotate(.3deg) } }
+  .armed-note { font-size: 12px; font-weight: 600; color: var(--chart-4); margin-top: 8px }
+  /* waiting */
+  .bounce { display: flex; gap: 6px; justify-content: center; margin: 8px 0 }
+  .bounce i { width: 10px; height: 10px; border-radius: 99px; background: var(--primary); display: block; animation: bounce 1s infinite }
+  .bounce i:nth-child(2) { animation-delay: .15s } .bounce i:nth-child(3) { animation-delay: .3s }
+  @keyframes bounce { 0%,100% { transform: translateY(0); opacity: .4 } 50% { transform: translateY(-10px); opacity: 1 } }
+  .toast { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: var(--radius); background: var(--primary); color: var(--primary-foreground); animation: reactIn .4s }
+
+  /* ending */
+  .ending { text-align: center; position: relative; overflow: hidden }
+  .ending .big { font-size: 64px; line-height: 1; margin: 6px 0 }
+  .ending .big.rise { animation: rise .9s cubic-bezier(.2,1.4,.4,1) }
+  @keyframes rise { from { transform: translateY(40px) scale(.4); opacity: 0 } }
+  .ending h2 { font-size: 28px }
+  .confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden }
+  .confetti i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; opacity: 0; animation: fall 2.2s ease-in forwards }
+  @keyframes fall { 0% { opacity: 1; transform: translateY(0) rotate(0) } 100% { opacity: 0; transform: translateY(420px) rotate(540deg) } }
+  .score { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums }
+  .calc { font-size: 13px; color: var(--muted-foreground); font-variant-numeric: tabular-nums }
+
+  /* host */
+  .host { max-width: 960px; margin: 0 auto }
+  .host-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px }
+  .scen { display: flex; gap: 14px; align-items: flex-start; border: 2px solid var(--primary); border-radius: calc(var(--radius) * 1.4); padding: 18px; background: var(--card) }
+  .scen .ico { font-size: 34px }
+  .live { display: grid; grid-template-columns: 300px 1fr; gap: 20px }
+  .qr { aspect-ratio: 1; width: 100%; display: grid; place-items: center }
+  .qr span { background: var(--background); padding: 4px 10px; border-radius: 6px; font-size: 12px; color: var(--muted-foreground) }
+  .join-code { font-size: 44px; font-weight: 700; letter-spacing: .12em; text-align: center; font-variant-numeric: tabular-nums }
+  .ring { width: 180px; height: 180px; border-radius: 99px; display: grid; place-items: center; margin: 0 auto;
+          background: conic-gradient(var(--chart-3) calc(var(--p) * 1%), var(--muted) 0); transition: --p 1s; }
+  .ring > div { width: 140px; height: 140px; border-radius: 99px; background: var(--card); display: grid; place-items: center; text-align: center }
+  .ring b { font-size: 40px; font-variant-numeric: tabular-nums }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px }
+  .chip { padding: 4px 10px; border-radius: 99px; background: var(--secondary); border: 1px solid var(--border); font-size: 13px; animation: chipIn .4s backwards }
+  @keyframes chipIn { from { opacity: 0; transform: scale(.6) } }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px }
+  .stat { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 15px }
+  .stat:last-child { border-bottom: 0 }
+  .rank { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--background); opacity: 0; transform: translateY(14px) }
+  .rank.in { animation: rankIn .5s forwards }
+  @keyframes rankIn { to { opacity: 1; transform: none } }
+  .rank .n { font-weight: 700; font-size: 18px; text-align: center; font-variant-numeric: tabular-nums }
+  .rank.top { border-color: var(--primary); border-width: 2px }
+  .rank .nick { font-weight: 600 }
+  .rank .sub { font-size: 12px; color: var(--muted-foreground) }
+  .rank .pts { font-weight: 700; font-variant-numeric: tabular-nums }
+  .crown { display: inline-block; animation: wobble 1.4s ease-in-out infinite }
+  @keyframes wobble { 50% { transform: rotate(-12deg) translateY(-2px) } }
+  .list { display: flex; flex-direction: column; gap: 8px }
+
+  @media (max-width: 720px) { .live, .split { grid-template-columns: 1fr } }
+  .sh-vp-390 .live, .sh-vp-390 .split, .sh-vp-768 .live { grid-template-columns: 1fr }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } .rank { opacity: 1; transform: none } }
+</style>
+
+<header class="sh-bar">
+  <b>proto</b>
+  <label class="sh-control"><span class="sh-control-label">screen</span><select id="sh-screen"></select></label>
+  <span class="sh-spacer"></span>
+  <label class="sh-control"><span class="sh-control-label">state</span><select id="sh-state"></select></label>
+  <button id="sh-vp">vp: full (m)</button>
+  <div class="sh-theme" id="sh-theme" role="group" aria-label="theme (t)" hidden>
+    <button data-theme="light">light</button><button data-theme="dark">dark</button>
+  </div>
+</header>
+
+<main class="sh-stage">
+
+  <!-- 진행자: 게임 열기 -->
+  <section data-screen="host-open" data-title="진행자 · 게임 열기">
+    <div class="host stack" style="max-width:640px">
+      <div class="brand"><span class="logo">팀</span>팀장/팀원 체험</div>
+      <div>
+        <h1 style="font-size:26px">오늘 워크샵 게임 열기</h1>
+        <p class="muted" style="margin:6px 0 0">시나리오를 고르면 참가자가 들어올 입장 코드가 만들어집니다.</p>
+      </div>
+      <div class="field"><label>워크샵 이름</label><input class="input" value="2026 하반기 영업기획실 워크샵"></div>
+      <div class="field"><label>시나리오</label>
+        <div class="scen" data-component="new:ScenarioCard">
+          <div class="ico">📊</div>
+          <div class="stack" style="gap:6px">
+            <b style="font-size:17px">분기 마감을 앞둔 사무 조직</b>
+            <span class="muted small">마감 D-5, 임원 보고와 팀원들의 주말 사이에서 벌어지는 일들</span>
+            <div class="row" style="gap:6px"><span class="badge">팀장 역할 상황 15개</span><span class="badge">팀원 역할 상황 15개</span><span class="badge">한 사람당 10개</span></div>
+          </div>
+        </div>
+      </div>
+      <button class="btn lg block" data-component="Button" onclick="prototypeShell.showScreen('host-live')">게임 열기</button>
+    </div>
+  </section>
+
+  <!-- 진행자: 큰 화면 (입장과 진행) -->
+  <section data-screen="host-live" data-title="진행자 · 큰 화면" data-states="모두 완료">
+    <div class="host">
+      <div class="host-head">
+        <div class="brand"><span class="logo">팀</span>2026 하반기 영업기획실 워크샵</div>
+        <span class="badge">📊 분기 마감을 앞둔 사무 조직</span>
+      </div>
+      <div class="live">
+        <div class="card stack" data-component="Card">
+          <div class="qr wf-pic"><span>QR 코드</span></div>
+          <div class="muted small" style="text-align:center">team-game.vercel.app 에서 입장 코드 입력</div>
+          <div class="join-code">482 917</div>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <div class="split" style="align-items:center">
+              <div class="ring" id="ring" style="--p:61"><div><div><b id="doneN">11</b><span class="muted" style="font-size:20px"> / <span id="allN">18</span></span><div class="muted small">명 완료</div></div></div></div>
+              <div>
+                <div class="stat"><span>입장</span><b id="joinedN">18명</b></div>
+                <div class="stat"><span>👔 팀장 역할</span><b>14명</b></div>
+                <div class="stat"><span>🙋 팀원 역할</span><b>4명</b></div>
+                <div class="stat"><span>아직 푸는 중</span><b id="playingN">7명</b></div>
+              </div>
+            </div>
+          </div>
+          <div class="card stack">
+            <b class="small">들어온 사람</b>
+            <div class="chips" id="chips"></div>
+          </div>
+          <div class="row" style="justify-content:flex-end">
+            <span class="muted small" data-when="Default">아직 푸는 사람은 지금까지의 점수로 결과에 들어갑니다</span>
+            <span class="muted small" data-when="모두 완료">모두 다 풀었어요</span>
+            <button class="btn lg" data-component="Button" onclick="revealResults()">결과 공개</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 진행자: 결과 공개 -->
+  <section data-screen="host-results" data-title="진행자 · 결과 공개">
+    <div class="host">
+      <div class="host-head">
+        <div class="brand"><span class="logo">팀</span>결과 발표</div>
+        <button class="btn outline" onclick="replayReveal()">다시 공개 연출</button>
+      </div>
+      <div class="split">
+        <div class="card stack" data-component="Card">
+          <div class="row" style="justify-content:space-between"><h2 style="font-size:20px">👔 팀장 역할</h2><span class="muted small">임원 승진 6명 · 팀장 유지 8명</span></div>
+          <div class="list" id="rankLead"></div>
+        </div>
+        <div class="card stack" data-component="Card">
+          <div class="row" style="justify-content:space-between"><h2 style="font-size:20px">🙋 팀원 역할</h2><span class="muted small">팀장 승진 2명 · 팀원 유지 2명</span></div>
+          <div class="list" id="rankMember"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 참가자: 입장 -->
+  <section data-screen="p-join" data-title="참가자 · 입장">
+    <div class="phone stack" style="padding-top:24px">
+      <div class="brand"><span class="logo">팀</span>팀장/팀원 체험</div>
+      <h1 style="font-size:24px;margin-top:10px">오늘은 다른 사람이 되어 봅니다</h1>
+      <p class="muted" style="margin:0">큰 화면의 입장 코드를 넣어 주세요.</p>
+      <div class="field"><label>입장 코드</label><input class="input code" inputmode="numeric" value="482917"></div>
+      <div class="field"><label>닉네임</label><input class="input" id="nick" value="칼퇴지킴이" maxlength="10"><span class="muted small">큰 화면 순위에 이 이름으로 나옵니다</span></div>
+      <button class="btn lg block" onclick="prototypeShell.showScreen('p-role')">입장하기</button>
+    </div>
+  </section>
+
+  <!-- 참가자: 역할 고르기 -->
+  <section data-screen="p-role" data-title="참가자 · 역할 고르기">
+    <div class="phone stack" style="padding-top:24px">
+      <h1 style="font-size:24px">어떤 역할을 맡아 볼까요?</h1>
+      <p class="muted" style="margin:0">평소와 반대 자리에 앉아 보면 더 재밌어요.</p>
+      <button class="role" data-component="new:RoleOption" onclick="pickRole('lead', this)"><span class="ico">👔</span><span class="stack" style="gap:4px"><b>팀장 역할</b><span class="muted small">성과도 내고, 팀원들 마음도 챙겨야 합니다</span></span></button>
+      <button class="role" data-component="new:RoleOption" onclick="pickRole('member', this)"><span class="ico">🙋</span><span class="stack" style="gap:4px"><b>팀원 역할</b><span class="muted small">성과를 올리면서 동료, 팀장과도 잘 지내야 합니다</span></span></button>
+      <button class="btn lg block" id="startBtn" disabled onclick="startPlay()">시작하기</button>
+    </div>
+  </section>
+
+  <!-- 참가자: 상황 -->
+  <section data-screen="p-play" data-title="참가자 · 상황">
+    <div class="phone stack">
+      <div class="sit-top"><span class="badge" id="roleBadge">👔 팀장 역할</span><span class="muted small" id="count">1 / 10</span></div>
+      <div class="dots" id="dots"></div>
+      <div class="gauges" id="gauges">
+        <div class="gauge a"><div class="lbl"><span id="gA">성과</span><b id="vA">50</b></div><div class="track"><div class="fill" id="fA" style="width:50%"></div></div><span class="delta" id="dA"></span></div>
+        <div class="gauge b"><div class="lbl"><span id="gB">팀원 만족</span><b id="vB">50</b></div><div class="track"><div class="fill" id="fB" style="width:50%"></div></div><span class="delta" id="dB"></span></div>
+      </div>
+      <div class="cards" id="cards" data-component="new:ChanceCard"></div>
+      <div class="card sit" id="sit" data-component="new:SituationCard">
+        <div class="row" style="gap:6px;flex-wrap:wrap"><span class="clock"><span class="pulse"></span><span id="sTime"></span></span><span class="badge follow" id="followBadge" hidden>↩ 지난 선택이 돌아왔어요</span></div>
+        <span class="stamp" id="stamp"></span>
+        <div class="timer" id="timer"><span>⏱️</span><div class="tt"><div class="tf" id="tfill"></div></div><b id="tleft">15</b></div>
+        <div class="scene" id="scene" data-component="new:ComicScene"></div>
+        <h3 id="sTitle"></h3>
+        <div class="who"><div class="face" id="face"></div><div class="stack" style="gap:4px"><span class="small muted" id="sWho"></span><div class="bubble" id="sBody"></div></div></div>
+        <div class="choices" id="choices"></div>
+        <div class="armed-note" id="armedNote"></div>
+        <div id="react"></div>
+      </div>
+      <button class="btn lg block" id="nextBtn" hidden onclick="nextSit()">다음 상황</button>
+    </div>
+  </section>
+
+  <!-- 참가자: 기다리기 -->
+  <section data-screen="p-wait" data-title="참가자 · 결과 기다리기" data-states="결과 공개됨">
+    <div class="phone stack" style="padding-top:24px;text-align:center">
+      <div style="font-size:56px">☕</div>
+      <h1 style="font-size:24px">다 풀었어요!</h1>
+      <p class="muted" style="margin:0">진행자가 결과를 공개하면 여기에 결말이 나옵니다.</p>
+      <div class="bounce"><i></i><i></i><i></i></div>
+      <div class="card stack" style="text-align:left">
+        <b class="small">지금까지 내 게이지</b>
+        <div class="gauges" id="waitGauges"></div>
+      </div>
+      <p class="muted small" style="margin:0">지금 18명 중 12명이 다 풀었어요</p>
+      <div class="toast" data-when="결과 공개됨"><span style="font-size:22px">🎉</span><span style="flex:1;text-align:left">결과가 공개됐어요!</span><button class="btn outline" onclick="prototypeShell.showScreen('p-ending')">내 결말 보기</button></div>
+    </div>
+  </section>
+
+  <!-- 참가자: 결말 -->
+  <section data-screen="p-ending" data-title="참가자 · 내 결말" data-states="임원 승진,팀장 유지,팀장 승진,팀원 유지">
+    <div class="phone">
+      <div class="card ending stack" id="ending" data-component="Card"></div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  /* ── product data and behavior (dummy) ── */
+  const ROLES = {
+    lead: { name: '팀장 역할', ico: '👔', a: '성과', b: '팀원 만족', win: '임원 승진', stay: '팀장 유지', winIco: '🏢', stayIco: '🪑' },
+    member: { name: '팀원 역할', ico: '🙋', a: '성과', b: '관계', win: '팀장 승진', stay: '팀원 유지', winIco: '👔', stayIco: '💼' }
+  };
+  const SITS = {
+    lead: [
+      { t: '금요일 17:58', title: '퇴근 2분 전, 상무님 등장', who: '최 상무', face: '😄', sfx: '두둥!',
+        sc: [['🏕️', 16, 20, 'bob', 40], ['📄', 52, 84, 'float', 24], ['📄', 62, 64, 'float', 20], ['🧑‍💼', 80, 18, 'walkR', 50]],
+        body: '“아~ 다들 퇴근하는구나? 월요일 아침 회의 자료, 별건 아닌데… 딱 50장만.” 뒤에서 팀원들 손에 든 캠핑 의자가 덜덜 떨립니다.',
+        c: [ ['주말에 혼자 50장을 만든다', 6, 10, '팀원들: “팀장님은 천사예요!” 팀장님의 주말: 삭제되었습니다.', '😇', [['😵', 40, 18, 'wobble', 46], ['📄', 22, 60, 'drop', 24], ['📄', 58, 80, 'drop', 24], ['🏕️', 82, 20, 'bounce', 34]], '주말 순삭'],
+             ['두 명에게 “토요일 오전만…” 부탁한다', 14, -12, '박선임이 캠핑 의자를 천천히, 아주 천천히 접습니다.', '🥲', [['🪑', 40, 18, 'droop', 46], ['💧', 56, 70, 'drop', 22], ['💧', 64, 54, 'drop', 18]], '접이식 절망'],
+             ['상무님께 “화요일은 어떠세요?”', -8, 6, '최 상무: “화요일… 오전 9시 정각. 1초라도 늦으면…” (안경이 반짝)', '🤨', [['🧑‍💼', 40, 18, 'nod', 50], ['⏰', 66, 60, 'shake', 34]], '째깍째깍'] ] },
+      { t: '마감 D-3', title: '에이스의 다크서클', who: '박선임', face: '🧟', sfx: '흐느적',
+        sc: [['🧟', 34, 18, 'wobble', 52], ['📊', 70, 60, 'spin', 30], ['💤', 50, 96, 'float', 22]],
+        body: '“팀장님… 저 요즘 꿈에서도 엑셀을 해요. 어젯밤엔 셀 병합을 했어요.” 다크서클이 턱까지 내려왔습니다.',
+        c: [ ['지금 바로 커피 사 들고 1:1', -4, 12, '박선임: “아이스 아메리카노… 벤티…” 다크서클이 3cm 올라갔습니다.', '🥹', [['☕', 38, 20, 'drop', 40], ['😌', 62, 18, 'bob', 46]], '회복 중'],
+             ['“마감 끝나고 꼭 얘기하자!”', 8, -8, '박선임의 메신저 상태가 ‘자리 비움’에서 ‘영혼 비움’으로 바뀝니다.', '👻', [['👻', 50, 40, 'float', 50], ['💨', 30, 24, 'pulse', 26]], '영혼 이탈'],
+             ['일부를 신입에게 넘긴다', 4, 4, '이신입: “맡겨만 주세요!” (몰래 ‘엑셀 단축키’를 검색합니다)', '😅', [['🐣', 36, 18, 'wobble', 46], ['🔍', 62, 54, 'spin', 28]], '두근두근'] ] },
+      { t: '주간 회의', title: '신입의 대담한 제안', who: '이신입', face: '🤩', sfx: '…정적…',
+        sc: [['🐣', 26, 18, 'bounce', 46], ['🎵', 58, 80, 'float', 26], ['🎬', 76, 22, 'wobble', 36]],
+        body: '“분기 보고서를 쇼츠로 만들면 어떨까요? 배경 음악은 트로트로요!” 회의실에 3초간 정적이 흐릅니다.',
+        c: [ ['“좋아, 한번 해 보자!”', -6, 12, '이신입은 벌써 BGM을 고르고 있습니다. 회의실이 갑자기 노래방이 됩니다.', '🤩', [['🕺', 40, 18, 'dance', 50], ['🎵', 64, 70, 'float', 28], ['🎤', 22, 30, 'bob', 30]], '신바람'],
+             ['“다음 분기에 해 보자”', 6, 2, '이신입: “달력에 적어 둘게요!” (형광펜으로 별 다섯 개)', '🙂', [['📅', 44, 24, 'pop', 44], ['⭐', 64, 76, 'spin', 24]], '예약 완료'],
+             ['“음… 그건 좀…”', 4, -10, '회의실 온도가 2도 내려가고, 에어컨이 괜히 머쓱해졌습니다.', '🫥', [['🥶', 44, 18, 'shake', 48], ['❄️', 66, 84, 'drop', 24], ['❄️', 26, 70, 'drop', 20]], '썰렁'] ] },
+      { t: '점심 직후', title: '회식 날짜 대참사', who: '정대리', face: '🤤', sfx: '충돌!',
+        sc: [['🥓', 24, 22, 'shake', 40], ['💥', 50, 54, 'pop', 34], ['📅', 76, 22, 'shake', 40]],
+        body: '“회식 투표 1등은 마감 다음 날 삼겹살이에요!” 그런데 그날 저녁 7시, 임원 보고가 떡하니 잡혀 있습니다.',
+        c: [ ['보고 끝나고 늦게라도 합류한다', 4, 6, '도착하니 고기는 사라지고, 볶음밥 한 숟가락이 나를 기다립니다.', '🍳', [['🍳', 44, 18, 'bob', 46], ['🥄', 64, 50, 'wobble', 28]], '마지막 한 숟갈'],
+             ['회식을 다음 주로 미룬다', 6, -6, '정대리가 투표 링크를 조용히 닫습니다. 삼겹살이 운다…', '😑', [['🥓', 44, 18, 'droop', 46], ['💧', 58, 66, 'drop', 20]], '흑흑'],
+             ['상무님께 보고를 하루 당겨 달라고 한다', -4, 10, '팀원들: “팀장님이 삼겹살을 지켜 냈다!” 헹가래 직전입니다.', '🥳', [['🙌', 26, 18, 'bounce', 40], ['🥓', 50, 40, 'jump', 40], ['🙌', 74, 18, 'bounce', 40]], '삼겹살 수호'] ] },
+      { t: '마감 당일 16:00', title: '숫자가 안 맞는다', who: '정대리', face: '😱', sfx: '째깍째깍',
+        sc: [['🧮', 26, 22, 'shake', 40], ['😱', 50, 18, 'wobble', 46], ['⏰', 76, 56, 'spin', 34]],
+        body: '“팀장님… 보고서 숫자가 3% 안 맞아요.” 사무실 시계 초침 소리가 유난히 크게 들립니다.',
+        c: [ ['팀 전원 야근으로 원인을 찾는다', 14, -14, '밤 11시, 배달 앱 장바구니만 계속 채워집니다. 치킨 3마리째.', '🌙', [['🌙', 78, 88, 'float', 30], ['🍗', 30, 18, 'bounce', 40], ['🍗', 52, 18, 'bounce', 40]], '야식 파티'],
+             ['정대리와 둘이서만 남는다', 8, -4, '정대리: “찾았어요! 수식에 띄어쓰기 하나…” 둘이 동시에 천장을 봅니다.', '😮', [['🔎', 40, 34, 'spin', 40], ['✨', 62, 66, 'pop', 28]], '찾았다!'],
+             ['있는 그대로 보고하고 다음 주에 정정', -6, 6, '최 상무: “솔직해서 좋네요. 다음 주엔 소수점까지 맞춰 와요.”', '🙂', [['🧑‍💼', 44, 18, 'nod', 50], ['✅', 66, 64, 'pop', 28]], '휴…'] ] }
+    ],
+    member: [
+      { t: '퇴근 10분 전', title: '“잠깐 얘기 좀 할까요?”', who: '김팀장', face: '🙂', sfx: '얼음!',
+        sc: [['🎒', 22, 20, 'shake', 40], ['🧑‍💼', 54, 18, 'walkR', 48], ['🚪', 82, 18, 'pulse', 44]],
+        body: '팀장님이 웃으며 다가옵니다. 내 가방은 이미 어깨 위, 한쪽 발은 엘리베이터를 향해 있습니다.',
+        c: [ ['가방을 조용히 내려놓는다', 4, 8, '김팀장: “다음 달 신규 프로젝트, 같이 해 볼래요?” 생각보다 좋은 얘기였습니다!', '😊', [['🎒', 38, 18, 'drop', 40], ['🎁', 62, 34, 'pop', 38]], '반전!'],
+             ['“내일 아침 일찍 와서 들을게요!”', -2, 2, '김팀장: “그래요, 8시에 봐요.” 8시라니. 8시라니!', '😳', [['⏰', 44, 34, 'shake', 44], ['😳', 66, 18, 'bob', 40]], '새벽 8시'],
+             ['“오늘 병원 예약이…”', -4, -6, '다음 날, 팀장님이 건강 음료를 책상에 두고 갔습니다. 양심이 아파 옵니다.', '😶', [['🧃', 44, 18, 'drop', 40], ['💘', 62, 56, 'float', 26]], '찔림'] ] },
+      { t: '주간 회의', title: '내 아이디어, 남의 발표', who: '정대리', face: '😎', sfx: '어라?',
+        sc: [['🎤', 34, 34, 'bob', 36], ['😎', 54, 18, 'swagger', 48], ['💡', 76, 76, 'float', 30]],
+        body: '정대리가 지난주 내가 낸 아이디어를 자기 것처럼 발표 중입니다. 심지어 내 슬라이드 폰트 그대로입니다.',
+        c: [ ['회의 끝나고 정대리에게 따로 말한다', 2, 8, '정대리: “아 맞다! 미안해요, 다음엔 공동 발표해요.” 커피 쿠폰도 받았습니다.', '🙏', [['🤝', 44, 24, 'pop', 46], ['☕', 66, 56, 'float', 26]], '화해'],
+             ['그 자리에서 “그거 제 아이디어죠?”', 8, -10, '회의실 모두가 갑자기 노트북 화면 밝기 조절에 집중합니다.', '😬', [['💻', 26, 18, 'wobble', 36], ['⚡', 50, 46, 'shake', 44], ['💻', 74, 18, 'wobble', 36]], '찌릿'],
+             ['그냥 넘어간다', -4, 2, '그날 밤, 일기장에 세 줄이 늘었습니다. 폰트는 굴림체로.', '🫠', [['📓', 44, 18, 'bob', 42], ['✍️', 62, 44, 'wobble', 30]], '일기 각'] ] },
+      { t: '마감 전날', title: '옆자리의 SOS', who: '박선임', face: '🥺', sfx: '촉촉',
+        sc: [['🐶', 30, 18, 'wobble', 46], ['🌧️', 30, 92, 'float', 30], ['📚', 72, 20, 'shake', 40]],
+        body: '“이것 좀 같이 봐 줄 수 있어요…?” 박선임의 눈빛이 비 맞은 강아지 같습니다. 내 일도 아직 반이 남았습니다.',
+        c: [ ['내 일을 미루고 끝까지 돕는다', -6, 12, '박선임: “이 은혜, 한 달 동안 커피로 갚을게요!”', '☕', [['☕', 28, 18, 'bounce', 34], ['☕', 50, 18, 'bounce', 34], ['☕', 72, 18, 'bounce', 34]], '커피 적립'],
+             ['“30분만 같이 봐요!”', 4, 6, '25분 만에 해결! 남은 5분은 과자 타임입니다.', '🍪', [['⏱️', 40, 34, 'spin', 38], ['🍪', 64, 18, 'bounce', 36]], '클리어'],
+             ['“죄송해요, 저도 급해서요”', 8, -8, '박선임: “아… 괜찮아요.” 비 맞은 강아지가 장대비를 맞습니다.', '😔', [['🐶', 46, 18, 'droop', 46], ['⛈️', 46, 92, 'shake', 34]], '폭우'] ] },
+      { t: '월요일 9:01', title: '아무도 원하지 않는 업무', who: '김팀장', face: '🤔', sfx: '눈맞음',
+        sc: [['📦', 22, 18, 'bounce', 40], ['📦', 38, 18, 'bounce', 34], ['👀', 72, 54, 'pulse', 40]],
+        body: '“이번 분기 재고 정리, 누가 맡아 줄까요?” 모두가 모니터 속으로 숨으려는 그때, 팀장님과 눈이 마주쳤습니다.',
+        c: [ ['“제가 할게요!”', -6, 10, '김팀장: “역시!” 박수 소리와 함께 상자 37개가 내 자리로 옵니다.', '😇', [['📦', 28, 18, 'drop', 40], ['📦', 50, 44, 'drop', 40], ['📦', 72, 18, 'drop', 40]], '박스 폭탄'],
+             ['모니터를 보며 바쁜 척한다', 2, -6, '마우스를 너무 열심히 흔들다 커서가 화면 밖으로 사라졌습니다.', '👀', [['🖱️', 44, 18, 'shake', 40], ['💨', 66, 34, 'float', 30]], '바쁜 척'],
+             ['“돌아가면서 하면 어때요?”', 0, 6, '김팀장: “좋네요. 순번은… 제안한 사람부터?”', '👍', [['📋', 44, 24, 'pop', 42], ['☝️', 66, 46, 'wobble', 30]], '역제안'] ] },
+      { t: '금요일 18:10', title: '팀장님 부탁 vs 곱창 약속', who: '김팀장', face: '😅', sfx: '띠링!',
+        sc: [['📄', 28, 34, 'float', 36], ['📱', 70, 34, 'buzz', 36], ['🔥', 70, 86, 'pulse', 22]],
+        body: '“미안한데 이 보고서 한 번만 봐 줄 수 있어요?” 단톡방에는 ‘30분 뒤 곱창 집 예약 완료!’가 떠 있습니다.',
+        c: [ ['약속을 미루고 검토한다', 10, -6, '단톡방: “ㅠㅠ 곱창은 우리가 대신 먹을게.” 사진이 올라옵니다. 지글지글.', '📱', [['📱', 44, 34, 'buzz', 42], ['😭', 66, 18, 'bob', 38]], '지글지글'],
+             ['“내일 오전까지 드려도 될까요?”', 4, 4, '김팀장: “그럼요, 좋은 저녁 보내요!” 곱창 집으로 출발합니다.', '🙂', [['🏃', 30, 18, 'run', 44], ['🍢', 76, 22, 'bob', 36]], '출발!'],
+             ['동료들 먼저 보내고 1시간만 한다', 6, 2, '도착하니 곱창이 딱 한 점 남아 있습니다. 우정이란.', '🍻', [['🍻', 44, 22, 'clink', 44], ['✨', 66, 64, 'pop', 24]], '한 점의 우정'] ] }
+    ]
+  };
+  const FOLLOW = {
+    lead: {
+      trust: { t: '마감 D-1', title: '박선임의 깜짝 제안', who: '박선임', face: '😎', sfx: '역전!',
+        sc: [['😎', 36, 18, 'swagger', 48], ['📈', 68, 40, 'bounce', 36]],
+        body: '“팀장님, 지난번에 이야기 들어 주셔서요. 보고서 자동화 매크로를 만들어 왔어요.” 노트북 화면에서 버튼 하나가 반짝입니다.',
+        c: [ ['“대박, 바로 써 보자!”', 12, 8, '버튼을 누르자 50장이 3분 만에 완성됩니다. 사무실에 박수가 터집니다.', '🤩', [['👏', 28, 18, 'bounce', 40], ['📄', 52, 64, 'float', 26], ['👏', 76, 18, 'bounce', 40]], '3분 컷'],
+             ['“검증부터 꼼꼼히 하자”', 6, 2, '박선임: “역시 팀장님이세요.” (살짝 아쉬운 표정)', '🙂', [['🔍', 46, 30, 'spin', 40]], '꼼꼼'],
+             ['“이번엔 원래 방식대로 하자”', 0, -8, '박선임이 매크로 파일을 ‘언젠가’ 폴더로 옮깁니다.', '😐', [['📁', 46, 18, 'droop', 44]], '언젠가…'] ] },
+      hurt: { t: '마감 D-1', title: '박선임의 이직 고민', who: '박선임', face: '😶', sfx: '덜컥',
+        sc: [['📨', 40, 44, 'float', 40], ['🚪', 74, 18, 'pulse', 44]],
+        body: '“팀장님… 사실 다른 회사에서 연락이 왔어요.” 마감 하루 전, 에이스의 목소리가 떨립니다.',
+        c: [ ['오늘 저녁 고기를 사 주며 진심으로 듣는다', -4, 14, '박선임: “사실 붙잡아 주길 바랐어요.” 고기 굽는 소리가 위로가 됩니다.', '🥹', [['🥩', 40, 18, 'bob', 42], ['🔥', 60, 18, 'pulse', 30]], '붙잡았다'],
+             ['“마감만 같이 끝내고 얘기하자”', 10, -14, '박선임: “네… 마감까지만요.” 메신저 프로필이 바다 사진으로 바뀌었습니다.', '🌊', [['🌊', 44, 18, 'wobble', 50], ['🏝️', 70, 34, 'float', 30]], '먼 바다'],
+             ['상무님께 연봉 협상을 건의한다', 4, 6, '최 상무: “음… 검토해 볼게요.” 검토는 3개월 걸린다고 합니다.', '🤔', [['🧑‍💼', 44, 18, 'nod', 48], ['⏳', 66, 54, 'spin', 30]], '검토 중'] ] },
+      newbie: { t: '마감 D-1', title: '신입의 엑셀 대참사', who: '이신입', face: '😱', sfx: '삐용삐용',
+        sc: [['🐣', 34, 18, 'shake', 46], ['🔥', 62, 30, 'pulse', 36], ['📊', 62, 78, 'spin', 26]],
+        body: '“팀장님! 정렬을 눌렀는데… 이름이랑 숫자가 따로 놀아요!” 화면 속 표가 춤을 추고 있습니다.',
+        c: [ ['옆에 앉아 하나씩 같이 고친다', -6, 12, '이신입: “이제 정렬 전에 꼭 복사해 둘게요!” 한 단계 성장했습니다.', '🐥', [['🐥', 40, 18, 'bounce', 44], ['⭐', 62, 64, 'spin', 26]], '레벨 업'],
+             ['박선임에게 다시 넘긴다', 8, -10, '박선임이 조용히 키보드를 당겨 앉습니다. 다크서클이 다시 내려옵니다.', '🧟', [['🧟', 44, 18, 'wobble', 50]], '원점'],
+             ['“Ctrl+Z를 눌러 봐!”', 4, 4, '띠링! 표가 원래대로 돌아왔습니다. 이신입이 Ctrl+Z에 절합니다.', '🙇', [['⌨️', 44, 24, 'pop', 44], ['✨', 64, 64, 'pop', 24]], '되돌리기'] ] }
+    },
+    member: {
+      creditOk: { t: '다음 주 회의', title: '공동 발표의 날', who: '정대리', face: '🤝', sfx: '두근',
+        sc: [['🎤', 36, 32, 'bob', 36], ['🤝', 60, 18, 'pop', 44]],
+        body: '정대리가 약속대로 “이 아이디어는 같이 만들었어요”라며 마이크를 넘깁니다. 상무님도 들어와 계십니다.',
+        c: [ ['자신 있게 발표한다', 10, 4, '최 상무: “오, 누가 낸 아이디어예요?” 내 이름이 불립니다.', '😎', [['🌟', 44, 34, 'pop', 44], ['👏', 66, 18, 'bounce', 36]], '스포트라이트'],
+             ['정대리에게 마무리를 양보한다', 2, 10, '정대리: “다음 커피는 제가 쭉 살게요.”', '☕', [['☕', 44, 18, 'bounce', 40]], '의리'],
+             ['긴장해서 슬라이드를 건너뛴다', -6, 2, '슬라이드 3장이 한 번에 넘어갔습니다. 정대리가 조용히 되돌려 줍니다.', '😅', [['💻', 44, 18, 'shake', 40], ['💨', 64, 44, 'float', 26]], '휘리릭'] ] },
+      creditWar: { t: '다음 날 아침', title: '탕비실 냉전', who: '정대리', face: '🥶', sfx: '쌩~',
+        sc: [['🧊', 40, 18, 'wobble', 46], ['❄️', 66, 78, 'drop', 24]],
+        body: '탕비실에서 정대리와 단둘이 마주쳤습니다. 커피 머신 소리가 유난히 크게 들립니다.',
+        c: [ ['먼저 “어제는 제가 좀 셌죠?” 한다', 0, 12, '정대리: “아니에요, 제가 잘못했죠.” 커피 머신이 따뜻해집니다.', '🙂', [['☕', 36, 18, 'bob', 36], ['☕', 60, 18, 'bob', 36]], '해빙'],
+             ['말없이 커피만 내려 나간다', 2, -8, '탕비실 온도가 영하로 내려갔습니다. 냉장고가 부러워합니다.', '🥶', [['🧊', 44, 18, 'shake', 48]], '영하'],
+             ['팀장님께 상황을 이야기한다', 6, -2, '김팀장: “둘 다 고생했어요. 다음 회의는 제가 정리할게요.”', '🧑‍💼', [['🧑‍💼', 44, 18, 'nod', 48], ['📋', 66, 44, 'pop', 28]], '중재'] ] }
+    }
+  };
+  const TAGS = { lead: { 1: ['trust', 'hurt', 'newbie'] }, member: { 1: ['creditOk', 'creditWar', null] } };
+  const EXTRA = {
+    '퇴근 2분 전, 상무님 등장': [
+      ['“상무님, 오늘 저희 회식인데 같이 가시죠!”', 2, 4, '최 상무: “오, 좋죠!” 회식 자리에서 자료 이야기가 3시간 이어집니다.', '🍻', [['🍻', 34, 20, 'clink', 44], ['🧑‍💼', 60, 18, 'dance', 46], ['📄', 80, 74, 'float', 22]], '회식 겸 회의'],
+      ['못 들은 척 노트북을 덮고 일어난다', -12, 8, '최 상무: “…팀장님?” 엘리베이터 문이 닫히기 직전, 이름이 불립니다.', '🫣', [['🏃', 28, 18, 'run', 44], ['❗', 50, 84, 'pop', 32], ['🛗', 74, 18, 'shake', 44]], '들켰다!'] ],
+    '에이스의 다크서클': [
+      ['반차를 쓰라고 등을 떠민다', -8, 14, '박선임: “진짜요?!” 3초 만에 사라졌습니다. 의자만 아직 빙글빙글 돕니다.', '💨', [['🪑', 40, 18, 'spin', 44], ['💨', 66, 34, 'float', 34]], '순간이동'],
+      ['에너지 드링크 한 박스를 선물한다', 10, -6, '박선임: “감사합니다…” 눈은 떠 있지만 영혼은 아직 로딩 중입니다.', '⚡', [['🥤', 26, 18, 'bounce', 34], ['🥤', 44, 18, 'bounce', 34], ['😵‍💫', 70, 18, 'wobble', 46]], '카페인 충전'] ],
+    '신입의 대담한 제안': [
+      ['“그럼 지금 시범을 보여 줘!”', 2, 8, '이신입이 즉석에서 보고서 쇼츠를 찍습니다. 회의실에 박수와 웃음이 터집니다.', '🎥', [['🎥', 26, 26, 'shake', 40], ['🐣', 54, 18, 'dance', 46], ['👏', 80, 18, 'bounce', 32]], '즉석 촬영'],
+      ['“상무님께 여쭤보자”', -2, -2, '최 상무: “트로트? …제 18번이 있는데요.” 회의가 노래 자랑으로 바뀝니다.', '🎤', [['🧑‍💼', 40, 18, 'dance', 48], ['🎤', 62, 44, 'bob', 30], ['🎵', 80, 84, 'float', 24]], '상무님 18번'] ],
+    '회식 날짜 대참사': [
+      ['보고를 삼겹살 집에서 한다', -6, 12, '최 상무: “…고기는 제가 구울게요.” 보고서에 기름 자국이 하나 생겼습니다.', '🥓', [['🧑‍💼', 32, 18, 'nod', 46], ['🥓', 62, 18, 'shake', 40], ['🔥', 62, 58, 'pulse', 26]], '지글지글 보고'],
+      ['투표를 처음부터 다시 한다', 0, -4, '재투표 결과는 동점. 사다리 타기로 넘어가며 회의가 40분 늘어났습니다.', '🎲', [['🎲', 40, 34, 'spin', 40], ['🪜', 66, 18, 'wobble', 44]], '무한 투표'] ],
+    '숫자가 안 맞는다': [
+      ['3%는 반올림 오차라고 우긴다', 6, -6, '최 상무: “반올림을… 3%나요?” 회의실에 계산기 두드리는 소리만 들립니다.', '😅', [['🧮', 40, 26, 'shake', 44], ['💦', 62, 64, 'drop', 26]], '반올림 실패'],
+      ['신입에게 처음부터 다시 맞춰 보라고 한다', 2, -8, '이신입: “처음부터요?!” 엑셀 창 12개가 동시에 열립니다.', '😵', [['🐣', 32, 18, 'shake', 44], ['🖥️', 58, 34, 'pulse', 30], ['🖥️', 76, 58, 'pulse', 26]], '창 폭발'] ],
+    '“잠깐 얘기 좀 할까요?”': [
+      ['“걸으면서 얘기하실래요?”', 2, 6, '엘리베이터까지 30초 만에 얘기가 끝났습니다. 효율 최고!', '🚶', [['🚶', 28, 18, 'run', 44], ['🧑‍💼', 52, 18, 'run', 44], ['🛗', 80, 18, 'pulse', 40]], '30초 미팅'],
+      ['갑자기 전화가 온 척한다', -6, -4, '“여보세요?” 하는 순간 진짜로 전화가 울립니다. 화면에 뜬 이름은 ‘김팀장’.', '📞', [['📱', 42, 32, 'buzz', 44], ['😱', 66, 18, 'wobble', 40]], '띠리리링'] ],
+    '내 아이디어, 남의 발표': [
+      ['발표가 끝나자 박수를 제일 크게 친다', 0, 4, '정대리가 움찔합니다. 팀장님이 “이 아이디어 원래 누구 거예요?” 하고 묻습니다.', '👏', [['👏', 40, 18, 'pop', 46], ['😳', 66, 18, 'shake', 40]], '의미심장한 박수'],
+      ['다음 회의 때 더 좋은 아이디어를 낸다', 10, 0, '팀장님: “오, 이번 건 진짜 좋네요!” 정대리가 조용히 메모를 시작합니다.', '💡', [['💡', 42, 44, 'pop', 48], ['📝', 68, 18, 'wobble', 30]], '번뜩'] ],
+    '옆자리의 SOS': [
+      ['메신저로 해결법 링크만 보낸다', 6, -2, '박선임: “아… 링크 감사합니다.” 링크는 404 페이지였습니다.', '🔗', [['🔗', 40, 34, 'spin', 40], ['❓', 64, 64, 'pop', 30]], '404'],
+      ['팀장님께 우선순위를 물어본다', 4, 2, '김팀장: “둘 다 중요해요.” 질문은 원점으로 돌아왔습니다.', '🔁', [['🧑‍💼', 40, 18, 'nod', 46], ['🔁', 66, 44, 'spin', 30]], '무한 루프'] ],
+    '아무도 원하지 않는 업무': [
+      ['옆자리 정대리를 추천한다', 4, -10, '정대리: “…저요?” 탕비실 공기가 일주일 동안 차갑습니다.', '😬', [['👉', 34, 34, 'shake', 40], ['🥶', 64, 18, 'wobble', 44]], '배신'],
+      ['“사다리 타기로 정해요!”', 0, 8, '사다리 결과… 팀장님 당첨! 사무실에 환호성이 터집니다.', '🎉', [['🪜', 30, 18, 'wobble', 44], ['🧑‍💼', 56, 18, 'shake', 44], ['🎉', 80, 74, 'pop', 30]], '팀장님 당첨'] ],
+    '팀장님 부탁 vs 곱창 약속': [
+      ['팀장님도 곱창 집에 모셔 간다', 6, 8, '곱창 집에서 검토가 끝났습니다. 계산은 팀장님이 했습니다.', '🍢', [['🧑‍💼', 34, 18, 'dance', 46], ['🍢', 60, 18, 'bob', 36], ['💳', 80, 54, 'pop', 26]], '팀장님이 쏜다'],
+      ['노트북을 들고 곱창 집에서 검토한다', 8, -2, '곱창 기름이 키보드에 튀어 보고서에 “ㅋ”가 7개 들어갔습니다.', '💻', [['💻', 40, 18, 'shake', 42], ['🍢', 64, 34, 'bounce', 32]], 'ㅋㅋㅋ'] ],
+    '박선임의 깜짝 제안': [
+      ['“상무님께 직접 발표해 봐”', 8, 10, '박선임이 상무님 앞에서 버튼을 누릅니다. 최 상무: “이거 본부 전체에 쓰죠.”', '🚀', [['🚀', 40, 34, 'jump', 44], ['🧑‍💼', 66, 18, 'nod', 46]], '본부 진출'],
+      ['매크로 이름을 ‘팀장님 매크로’로 바꾼다', 6, -12, '박선임의 눈빛이 조용히 식어 갑니다. 그때 매크로가 갑자기 오류를 냅니다.', '😑', [['⚠️', 42, 34, 'shake', 44], ['💻', 66, 18, 'wobble', 36]], '역풍'] ],
+    '박선임의 이직 고민': [
+      ['“그 회사 어디야? 연봉은?”', 0, -6, '박선임: “…그게 궁금하세요?” 대화가 연봉 비교표로 흘러갑니다.', '🧐', [['📊', 42, 34, 'spin', 40], ['🧐', 66, 18, 'bob', 40]], '정보 수집'],
+      ['“나도 같이 갈까?” 농담한다', -4, 8, '박선임이 처음으로 웃습니다. “팀장님이 남으면 저도 남을래요.”', '😂', [['😂', 40, 18, 'bounce', 46], ['🤝', 64, 44, 'pop', 32]], '빵 터짐'] ],
+    '신입의 엑셀 대참사': [
+      ['“이참에 다 같이 엑셀 특강 하자”', -2, 10, '금요일 오후 엑셀 특강이 열렸습니다. 박선임이 강사로 데뷔합니다.', '🎓', [['🎓', 40, 34, 'pop', 44], ['📊', 64, 26, 'bob', 36]], '특강 개설'],
+      ['못 본 척 상무님 보고에 들어간다', -8, -6, '보고 중 화면에 신입의 표가 그대로 뜹니다. 최 상무: “…창의적이네요.”', '🙈', [['🙈', 40, 18, 'shake', 46], ['📊', 66, 44, 'spin', 30]], '방송 사고'] ],
+    '공동 발표의 날': [
+      ['상무님 앞에서 정대리를 칭찬한다', 4, 12, '정대리의 눈시울이 붉어집니다. “다음 기획은 무조건 같이 해요.”', '🥹', [['🥹', 40, 18, 'bob', 44], ['💐', 64, 34, 'pop', 32]], '감동'],
+      ['발표 중에 애드리브를 날린다', 6, -2, '회의실이 빵 터지고, 상무님은 웃으며 뭔가를 메모합니다. 뭘 적었는지는 모릅니다.', '🎤', [['🎤', 40, 34, 'dance', 40], ['😂', 66, 18, 'bounce', 40]], '애드리브'] ],
+    '탕비실 냉전': [
+      ['정대리 커피를 대신 내려 준다', 0, 10, '정대리: “…제 취향 어떻게 알았어요?” 얼음이 조금 녹습니다.', '☕', [['☕', 40, 18, 'pop', 42], ['🧊', 64, 18, 'droop', 36]], '녹는 중'],
+      ['커피 머신이 느리다고 같이 투덜댄다', 2, 6, '둘이서 커피 머신 흉을 10분 봤더니 어느새 친해졌습니다.', '🤜', [['☕', 32, 18, 'shake', 40], ['🤜', 56, 34, 'pop', 32], ['🤛', 74, 34, 'pop', 32]], '공공의 적'] ]
+  };
+  [...SITS.lead, ...SITS.member, ...Object.values(FOLLOW.lead), ...Object.values(FOLLOW.member)]
+    .forEach(s => { if (EXTRA[s.title]) s.c.push(...EXTRA[s.title]); });
+  const CARDS = {
+    lead: [ { id: 'protectA', ico: '🧑‍💼', name: '상무님 찬스', desc: '이번 선택의 성과 손해 없애기' },
+            { id: 'protectB', ico: '🏖️', name: '반차 선물', desc: '이번 선택의 팀원 만족 손해 없애기' },
+            { id: 'boostB', ico: '🍻', name: '회식 카드', desc: '이번 선택에 팀원 만족 +10' } ],
+    member: [ { id: 'protectA', ico: '📑', name: '보고서 템플릿', desc: '이번 선택의 성과 손해 없애기' },
+              { id: 'protectB', ico: '☕', name: '커피 기프티콘', desc: '이번 선택의 관계 손해 없애기' },
+              { id: 'skip', ico: '🙈', name: '모르는 척', desc: '이번 상황을 그냥 건너뛰기' } ]
+  };
+  const TIMEOUT = {
+    lead: ['(시간 초과)', -5, -5, '우물쭈물하는 사이 상무님은 다른 팀에 일을 맡겼고, 팀원들은 눈치만 봅니다.', '😵', [['😵', 44, 18, 'wobble', 50], ['⏰', 68, 54, 'shake', 34], ['❓', 26, 70, 'float', 26]], '시간 초과!'],
+    member: ['(시간 초과)', -5, -5, '우물쭈물하는 사이 팀장님은 자리를 떴고, 동료들은 고개를 갸웃합니다.', '😵', [['😵', 44, 18, 'wobble', 50], ['⏰', 68, 54, 'shake', 34], ['❓', 26, 70, 'float', 26]], '시간 초과!']
+  };
+  const SKIP = ['(모르는 척)', 0, 0, '고개를 푹 숙이고 모니터 속으로 숨었습니다. 아무도 눈치채지 못했… 겠죠?', '🙈', [['🙈', 44, 18, 'droop', 50], ['💨', 68, 34, 'float', 30]], '스르륵'];
+  const LIMIT = 15;
+  let timer = null, left = LIMIT;
+  function stopTimer() { clearInterval(timer); timer = null; document.getElementById('sit').classList.remove('hurry') }
+  function startTimer() {
+    stopTimer(); left = LIMIT; const t0 = Date.now();
+    timer = setInterval(() => {
+      left = Math.max(0, LIMIT - (Date.now() - t0) / 1000);
+      document.getElementById('tfill').style.width = (left / LIMIT * 100) + '%';
+      document.getElementById('tleft').textContent = Math.ceil(left);
+      document.getElementById('sit').classList.toggle('hurry', left <= 5 && left > 0);
+      if (left <= 0) { stopTimer(); resolve(TIMEOUT[play.role], null, -1); }
+    }, 100);
+  }
+  function renderCards() {
+    const el = document.getElementById('cards');
+    el.innerHTML = CARDS[play.role].map((cd, k) => `<button class="ccard ${play.cards[k] ? '' : 'used'} ${play.armed === k ? 'armed' : ''}" ${play.cards[k] ? '' : 'disabled'} onclick="useCard(${k}, this)"><span class="ci">${cd.ico}</span><b>${cd.name}</b><span class="cd">${cd.desc}</span></button>`).join('');
+  }
+  function useCard(k, btn) {
+    if (play.resolved || !play.cards[k]) return;
+    const cd = CARDS[play.role][k];
+    if (cd.id === 'skip') { play.cards[k] = false; renderCards(); stopTimer(); resolve(SKIP, null, -1); return; }
+    play.armed = play.armed === k ? null : k;
+    renderCards();
+    document.getElementById('armedNote').textContent = play.armed === null ? '' : `🃏 ${cd.name} 준비 완료! 다음 선택에 효과가 붙어요`;
+  }
+  const TOTAL = 10;
+  const play = { role: null, i: 0, a: 50, b: 50, order: [] };
+  const resetPlay = role => Object.assign(play, { role, i: 0, a: 50, b: 50, cards: [true, true, true], armed: null, resolved: false, order: SITS[role].map((s, k) => ({ ...s, base: k })) });
+  const cur = () => play.order[play.i];
+  const finalScore = (a, b) => a + b - Math.abs(a - b);
+  const THRESHOLD = 110;
+
+  function pickRole(r, el) {
+    play.role = r;
+    document.querySelectorAll('.role').forEach(x => x.classList.toggle('sel', x === el));
+    document.getElementById('startBtn').disabled = false;
+  }
+  function startPlay() {
+    resetPlay(play.role);
+    prototypeShell.showScreen('p-play');
+  }
+  function setGauge(k, v, d) {
+    document.getElementById('v' + k).textContent = v;
+    document.getElementById('f' + k).style.width = Math.max(2, Math.min(100, v)) + '%';
+    if (d) {
+      const el = document.getElementById('d' + k);
+      el.textContent = (d > 0 ? '+' : '') + d;
+      el.className = 'delta ' + (d > 0 ? 'up' : 'down');
+      void el.offsetWidth; el.classList.add('show');
+    }
+  }
+  function renderSit() {
+    const R = ROLES[play.role || 'lead'];
+    const s = cur();
+    document.getElementById('followBadge').hidden = !s.follow;
+    document.getElementById('roleBadge').textContent = R.ico + ' ' + R.name;
+    document.getElementById('gA').textContent = R.a;
+    document.getElementById('gB').textContent = R.b;
+    document.getElementById('count').textContent = (play.i + 1) + ' / ' + TOTAL;
+    document.getElementById('dots').innerHTML = Array.from({ length: TOTAL }, (_, k) => `<i class="${k < play.i ? 'done' : k === play.i ? 'now' : ''}"></i>`).join('');
+    setGauge('A', play.a); setGauge('B', play.b);
+    document.getElementById('sTime').textContent = s.t;
+    const h = document.getElementById('sTitle'); h.textContent = s.title; h.classList.remove('slam'); void h.offsetWidth; h.classList.add('slam');
+    document.getElementById('sWho').textContent = s.who;
+    drawScene(s.sc, s.sfx, false);
+    play.resolved = false; stopTimer();
+    document.getElementById('tfill').style.width = '100%'; document.getElementById('tleft').textContent = LIMIT;
+    document.getElementById('armedNote').textContent = play.armed === null ? '' : `🃏 ${CARDS[play.role][play.armed].name} 준비 완료! 다음 선택에 효과가 붙어요`;
+    renderCards();
+    typeText(document.getElementById('sBody'), s.body, startTimer);
+    const face = document.getElementById('face'); face.textContent = s.face;
+    document.getElementById('react').innerHTML = '';
+    document.getElementById('stamp').className = 'stamp';
+    document.getElementById('nextBtn').hidden = true;
+    document.getElementById('choices').innerHTML = s.c.map((c, k) => `<button class="choice" data-component="new:ChoiceButton" onclick="choose(${k}, this)"><span class="k">${'ABCDE'[k]}</span><span>${c[0]}</span></button>`).join('');
+    const card = document.getElementById('sit');
+    card.classList.remove('enter', 'shake'); void card.offsetWidth; card.classList.add('enter');
+  }
+  function choose(k, btn) { resolve(cur().c[k], btn, k) }
+  function resolve(c0, btn, k) {
+    if (play.resolved) return;
+    play.resolved = true; stopTimer();
+    const s = cur();
+    const c = [...c0];
+    if (play.armed !== null && k >= 0) {
+      const cd = CARDS[play.role][play.armed];
+      if (cd.id === 'protectA') c[1] = Math.max(0, c[1]);
+      if (cd.id === 'protectB') c[2] = Math.max(0, c[2]);
+      if (cd.id === 'boostB') c[2] += 10;
+      play.cards[play.armed] = false; play.armed = null;
+      c[3] = `🃏 ${cd.name} 발동! ` + c[3];
+      renderCards();
+      const used = document.querySelectorAll('.ccard')[CARDS[play.role].indexOf(cd)]; used && used.classList.add('flip');
+    }
+    document.getElementById('armedNote').textContent = '';
+    const tag = k >= 0 && !s.follow && TAGS[play.role][s.base] && TAGS[play.role][s.base][k];
+    if (tag && play.i + 2 < play.order.length) play.order[play.i + 2] = { ...FOLLOW[play.role][tag], follow: true };
+    document.querySelectorAll('.choice').forEach(b => { b.disabled = true; b.classList.toggle('picked', b === btn) });
+    play.a = Math.max(0, Math.min(100, play.a + c[1]));
+    play.b = Math.max(0, Math.min(100, play.b + c[2]));
+    setGauge('A', play.a, c[1]); setGauge('B', play.b, c[2]);
+    const face = document.getElementById('face'); face.textContent = c[4]; face.classList.remove('pop'); void face.offsetWidth; face.classList.add('pop');
+    clearInterval(typer); document.getElementById('sBody').textContent = s.body;
+    drawScene(c[5], c[6], true);
+    punch(c[4]);
+    const net = c[1] + c[2];
+    const stamp = document.getElementById('stamp');
+    const swing = Math.abs(c[1] - c[2]);
+    stamp.textContent = swing >= 20 ? '아슬아슬' : net >= 8 ? '잘했어요' : net < 0 ? '음…' : '무난무난';
+    stamp.className = 'stamp show ' + (swing >= 20 ? 'bad' : net >= 8 ? 'good' : net < 0 ? 'bad' : 'meh');
+    if (swing >= 20) { const card = document.getElementById('sit'); card.classList.remove('enter', 'shake'); void card.offsetWidth; card.classList.add('shake'); }
+    document.getElementById('react').innerHTML = `<div class="react">${c[3]}</div>`;
+    const nb = document.getElementById('nextBtn');
+    nb.hidden = false;
+    nb.textContent = play.i + 1 >= play.order.length ? '다 풀었어요' : '다음 상황';
+  }
+  let typer = null;
+  function typeText(el, text, done) {
+    clearInterval(typer);
+    let n = 0; el.innerHTML = '<span class="caret"></span>';
+    typer = setInterval(() => {
+      n += 2;
+      el.innerHTML = text.slice(0, n) + (n < text.length ? '<span class="caret"></span>' : '');
+      if (n >= text.length) { clearInterval(typer); done && done(); }
+    }, 28);
+  }
+  function drawScene(actors, sfx, swap) {
+    const el = document.getElementById('scene');
+    el.classList.toggle('swap', swap);
+    el.innerHTML = `<div class="wall"><span>🪴</span><span>🗂️</span><span>🖥️</span></div>` +
+      actors.map(([e, x, y, a, s], k) => `<span class="actor" style="left:${x}%;bottom:${y}px;font-size:${s}px;animation-delay:${k * 90}ms"><span class="a-${a}">${e}</span></span>`).join('') +
+      (sfx ? `<span class="sfx">${sfx}</span>` : '');
+  }
+  function punch(face) {
+    const el = document.getElementById('scene');
+    el.classList.remove('punch'); void el.offsetWidth; el.classList.add('punch');
+    const box = document.createElement('div'); box.className = 'pop-burst';
+    box.innerHTML = Array.from({ length: 10 }, (_, k) => {
+      const ang = (k / 10) * Math.PI * 2, d = 70 + Math.random() * 40;
+      return `<i style="--x:${Math.cos(ang) * d}px;--y:${Math.sin(ang) * d * .6}px;animation-delay:${k * 20}ms">${face}</i>`;
+    }).join('');
+    el.append(box);
+  }
+  function nextSit() {
+    play.i++;
+    if (play.i >= play.order.length) { prototypeShell.showScreen('p-wait'); return; }
+    renderSit();
+  }
+  function gaugeHTML(R, a, b) {
+    return `<div class="gauge a"><div class="lbl"><span>${R.a}</span><b>${a}</b></div><div class="track"><div class="fill" style="width:${a}%"></div></div></div>
+            <div class="gauge b"><div class="lbl"><span>${R.b}</span><b>${b}</b></div><div class="track"><div class="fill" style="width:${b}%"></div></div></div>`;
+  }
+  function renderWait() {
+    const R = ROLES[play.role || 'lead'];
+    document.getElementById('waitGauges').innerHTML = gaugeHTML(R, play.a, play.b);
+  }
+  function renderEnding(force) {
+    let role = play.role || 'lead', a = play.role ? play.a : 74, b = play.role ? play.b : 62, done = play.role ? 10 : 10;
+    const presets = { '임원 승진': ['lead', 78, 66], '팀장 유지': ['lead', 88, 24], '팀장 승진': ['member', 70, 72], '팀원 유지': ['member', 46, 58] };
+    if (presets[force]) [role, a, b] = presets[force];
+    const R = ROLES[role];
+    const score = finalScore(a, b);
+    const win = score >= THRESHOLD;
+    const rankN = win ? 2 : 9, total = role === 'lead' ? 14 : 4;
+    const msg = {
+      '임원 승진': '성과도 챙기고 팀원들 마음도 지켰어요. 내일부터 임원실로 출근합니다!',
+      '팀장 유지': a > b ? '성과는 최고였는데, 팀원들이 조금 지쳤어요. 다음 분기에도 팀장 자리를 지킵니다.' : '팀원들은 행복했지만 숫자가 조금 아쉬웠어요. 다음 분기에도 팀장 자리를 지킵니다.',
+      '팀장 승진': '일도 잘하고 동료, 팀장과의 관계도 탄탄했어요. 축하합니다, 새 팀장님!',
+      '팀원 유지': a > b ? '성과는 좋았는데 관계가 조금 서먹해졌어요. 다음 분기를 기대해요!' : '모두와 사이는 좋았는데 성과가 조금 아쉬웠어요. 다음 분기를 기대해요!'
+    };
+    const title = win ? R.win : R.stay;
+    const el = document.getElementById('ending');
+    el.innerHTML = `<div class="confetti" id="conf"></div>
+      <span class="badge" style="align-self:center">${R.ico} ${R.name} · ${document.getElementById('nick').value}</span>
+      <div class="big rise">${win ? R.winIco : R.stayIco}</div>
+      <h2>${title}</h2>
+      <p class="muted" style="margin:0;line-height:1.6">${msg[title]}</p>
+      <div><div class="score" id="scoreN">0</div><div class="calc">${R.a} ${a} + ${R.b} ${b} − 차이 ${Math.abs(a - b)}</div></div>
+      <div class="gauges" style="text-align:left">${gaugeHTML(R, a, b)}</div>
+      <div class="row" style="justify-content:center"><span class="badge ${win ? 'win' : ''}">${R.name} ${total}명 중 ${rankN}위</span></div>`;
+    let n = 0; const tgt = score; const tick = setInterval(() => { n = Math.min(tgt, n + Math.ceil(tgt / 25)); const s = document.getElementById('scoreN'); if (!s) return clearInterval(tick); s.textContent = n; if (n >= tgt) clearInterval(tick); }, 30);
+    if (win) burst(document.getElementById('conf'));
+  }
+  function burst(box) {
+    const colors = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--primary)', 'var(--chart-4)'];
+    box.innerHTML = Array.from({ length: 40 }, (_, k) => `<i style="left:${Math.random() * 100}%;background:${colors[k % 5]};animation-delay:${Math.random() * .6}s"></i>`).join('');
+  }
+
+  /* host */
+  const NICKS = ['마감요정', '커피세잔', '칼퇴지킴이', '엑셀장인', '회의실유령', '점심메뉴결정권자', '슬랙알림끔', '보고서장인', '주말은소중해', '넵봇', '오늘도화이팅', '월요병환자', '야근은그만', '박과장아님', '부장님아님', '신입사원체험중', '라떼금지', '팀원1일차'];
+  function renderLive() {
+    const c = document.getElementById('chips');
+    c.innerHTML = NICKS.map((n, k) => `<span class="chip" style="animation-delay:${k * 40}ms">${n}</span>`).join('');
+    const all = prototypeShell.getState() === '모두 완료';
+    document.getElementById('doneN').textContent = all ? 18 : 11;
+    document.getElementById('playingN').textContent = all ? '0명' : '7명';
+    document.getElementById('ring').style.setProperty('--p', all ? 100 : 61);
+  }
+  const LEAD = [['마감요정', 172, 10], ['엑셀장인', 158, 10], ['커피세잔', 150, 10], ['보고서장인', 136, 10], ['넵봇', 128, 10], ['주말은소중해', 116, 10], ['칼퇴지킴이', 104, 10], ['슬랙알림끔', 98, 10], ['회의실유령', 92, 7], ['점심메뉴결정권자', 88, 10], ['오늘도화이팅', 80, 10], ['월요병환자', 72, 9], ['야근은그만', 64, 10], ['박과장아님', 52, 10]];
+  const MEMBER = [['라떼금지', 164, 10], ['신입사원체험중', 132, 10], ['부장님아님', 96, 10], ['팀원1일차', 78, 8]];
+  function rankRows(rows, role) {
+    const R = ROLES[role];
+    return rows.map(([n, s, d], k) => {
+      const win = s >= THRESHOLD;
+      return `<div class="rank ${k === 0 ? 'top' : ''}" data-component="new:RankRow">
+        <span class="n">${k === 0 ? '<span class="crown">👑</span>' : k + 1}</span>
+        <span><div class="nick">${n}</div><div class="sub">${d < 10 ? d + '/10에서 공개' : '10개 모두 풂'}</div></span>
+        <span class="badge ${win ? 'win' : ''}">${win ? R.win : R.stay}</span>
+        <span class="pts">${s}</span></div>`;
+    }).join('');
+  }
+  function renderResults() {
+    document.getElementById('rankLead').innerHTML = rankRows(LEAD, 'lead');
+    document.getElementById('rankMember').innerHTML = rankRows(MEMBER, 'member');
+    [...document.querySelectorAll('#rankLead .rank')].reverse().forEach((el, k) => setTimeout(() => el.classList.add('in'), 120 * k));
+    [...document.querySelectorAll('#rankMember .rank')].reverse().forEach((el, k) => setTimeout(() => el.classList.add('in'), 120 * k + 400));
+  }
+  function revealResults() { prototypeShell.showScreen('host-results') }
+  function replayReveal() { renderResults() }
+</script>
+
+<script>
+  const stage = document.querySelector('.sh-stage');
+  const screens = [...stage.querySelectorAll('[data-screen]')];
+  const screenSelect = document.getElementById('sh-screen');
+  const stateSelect = document.getElementById('sh-state');
+  const vpBtn = document.getElementById('sh-vp');
+  const themeCtl = document.getElementById('sh-theme');
+  const themeBtns = [...themeCtl.querySelectorAll('button')];
+  let current = null;
+  let currentStates = [];
+
+  screens.forEach(s => {
+    const option = document.createElement('option');
+    option.textContent = s.dataset.title || s.dataset.screen;
+    option.value = s.dataset.screen;
+    screenSelect.append(option);
+  });
+  screenSelect.onchange = () => show(screenSelect.value);
+
+  function show(slug) {
+    current = screens.find(s => s.dataset.screen === slug) || screens[0];
+    screens.forEach(s => s.hidden = s !== current);
+    screenSelect.value = current.dataset.screen;
+    history.replaceState(null, '', '#' + current.dataset.screen);
+    buildStates();
+    onEnter(current.dataset.screen);
+  }
+
+  function buildStates() {
+    const declared = (current.dataset.states || '').split(',').map(x => x.trim()).filter(Boolean);
+    currentStates = ['Default', ...declared.filter(name => name !== 'Default')];
+    stateSelect.innerHTML = '';
+    currentStates.forEach(name => {
+      const option = document.createElement('option');
+      option.textContent = name;
+      option.value = name;
+      stateSelect.append(option);
+    });
+    applyState('Default');
+  }
+
+  function applyState(name) {
+    const active = currentStates.includes(name) ? name : 'Default';
+    current.querySelectorAll('[data-when]').forEach(el => {
+      el.hidden = !el.dataset.when.split(',').map(x => x.trim()).includes(active);
+    });
+    stateSelect.value = active;
+    onState(current.dataset.screen, active);
+  }
+  stateSelect.onchange = () => applyState(stateSelect.value);
+
+  function onEnter(slug) {
+    if (slug !== 'p-play') stopTimer();
+    if (slug === 'p-play') { if (!play.role || !play.order.length || play.i >= play.order.length) resetPlay(play.role || 'lead'); renderSit(); }
+    if (slug === 'p-wait') renderWait();
+    if (slug === 'host-results') renderResults();
+  }
+  function onState(slug, state) {
+    if (slug === 'host-live') renderLive();
+    if (slug === 'p-ending') renderEnding(state);
+  }
+
+  window.prototypeShell = {
+    showScreen: show,
+    setState: applyState,
+    getScreen: () => current?.dataset.screen,
+    getState: () => stateSelect.value
+  };
+
+  const VPS = ['full', '390', '768'];
+  let vp = VPS.find(v => document.body.classList.contains('sh-vp-' + v)) || 'full';
+  function applyVp() {
+    VPS.forEach(v => document.body.classList.toggle('sh-vp-' + v, v === vp && v !== 'full'));
+    vpBtn.textContent = 'vp: ' + vp + ' (m)';
+    vpBtn.classList.toggle('on', vp !== 'full');
+  }
+  vpBtn.onclick = () => { vp = VPS[(VPS.indexOf(vp) + 1) % VPS.length]; applyVp(); };
+  applyVp();
+
+  const hasDark = [...document.styleSheets].some(sheet => {
+    try {
+      return [...sheet.cssRules].some(rule => (rule.selectorText || '')
+        .split(',').some(part => /\.sh-theme-dark$/.test(part.trim())));
+    } catch { return false }
+  });
+  let dark = false;
+  function applyTheme() {
+    document.documentElement.classList.toggle('sh-theme-dark', dark);
+    document.body.classList.toggle('sh-theme-dark', dark);
+    themeBtns.forEach(b => b.classList.toggle('on', (b.dataset.theme === 'dark') === dark));
+  }
+  themeCtl.hidden = !hasDark;
+  themeBtns.forEach(b => b.onclick = () => { dark = b.dataset.theme === 'dark'; applyTheme(); });
+  applyTheme();
+
+  addEventListener('keydown', e => {
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    const i = screens.indexOf(current);
+    if (e.key === 'ArrowRight') show(screens[(i + 1) % screens.length].dataset.screen);
+    if (e.key === 'ArrowLeft') show(screens[(i - 1 + screens.length) % screens.length].dataset.screen);
+    if (e.key === 'm') vpBtn.click();
+    if (e.key === 't' && !themeCtl.hidden) { dark = !dark; applyTheme(); }
+  });
+
+  addEventListener('hashchange', () => show(location.hash.slice(1)));
+  show(location.hash.slice(1));
+</script>
