@@ -19,3 +19,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - 실행 중인 앱의 런타임 검증은 `next-dev-loop` 스킬(`/_next/mcp` + `agent-browser`)로 한다. 브라우저 확인을 요구하는 다른 스킬(`implement`, `build-prototype` 등)도 같은 도구를 쓴다.
 - `agent-browser`를 세션에서 처음 쓰기 전에 `agent-browser skills get core`를 실행해 설치된 버전의 사용법을 읽고 따른다.
 - Playwright(`e2e/*.spec.ts`, `bun run test:e2e`)는 반복 실행할 E2E 테스트 코드 전용이다. 런타임 검증을 Playwright 스크립트로 대신하지 않는다.
+
+<!-- BEGIN managed: stack-context supabase -->
+# Supabase
+
+- Supabase 작업(Database, Realtime, 스키마, RLS, 마이그레이션, `@supabase/supabase-js`)을 시작할 때 설치된 공식 스킬 `supabase`와 `supabase-postgres-best-practices`(출처: `supabase/agent-skills`)를 먼저 읽는다.
+- 최신 공식 문서는 작업할 때마다 https://supabase.com/llms.txt 에서 필요한 항목을 찾아 읽는다. 저장소에 복사해 두지 않는다.
+- 문서 내용은 `package.json`과 `bun.lock`에 설치된 Supabase 패키지 버전과 대조해서 적용한다.
+<!-- END managed: stack-context supabase -->
