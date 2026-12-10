@@ -4,7 +4,7 @@ export const SITUATIONS_PER_RUN = 10;
 export const START_GAUGE = 50;
 export const GAUGE_MIN = 0;
 export const GAUGE_MAX = 100;
-export const TIME_LIMIT_SECONDS = 15;
+export const TIME_LIMIT_SECONDS = 30;
 export const HURRY_SECONDS = 5;
 export const TIMEOUT_PENALTY = 5;
 /** A tagged choice brings its follow-up situation this many situations later. */
