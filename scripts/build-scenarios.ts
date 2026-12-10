@@ -14,7 +14,7 @@ if (problems.length > 0) {
 const next = serialize(scenarios);
 let current = "";
 try {
-  current = readFileSync(OUTPUT_FILE, "utf8");
+  current = readFileSync(OUTPUT_FILE, "utf8").replace(/\r\n/g, "\n");
 } catch {
   // first build
 }

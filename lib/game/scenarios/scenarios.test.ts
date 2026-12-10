@@ -11,7 +11,8 @@ test("content/scenarios의 모든 md 파일이 형식과 게임 규칙을 지킨
 });
 
 test("앱이 읽는 generated.json이 md 파일과 같다 (다르면 bun run scenarios)", () => {
-  expect(readFileSync(OUTPUT_FILE, "utf8")).toBe(serialize(buildScenarios().scenarios));
+  // line endings may become CRLF on a Windows checkout; only the content matters
+  expect(readFileSync(OUTPUT_FILE, "utf8").replace(/\r\n/g, "\n")).toBe(serialize(buildScenarios().scenarios));
 });
 
 test("시나리오 id가 겹치지 않는다", () => {
