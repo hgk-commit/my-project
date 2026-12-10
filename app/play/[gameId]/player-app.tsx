@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { SituationPanel } from "@/app/play/[gameId]/situation-panel";
 import { EndingCard } from "@/components/game/ending-card";
@@ -22,7 +22,7 @@ import { isFinished, startRun, type RunState } from "@/lib/game/engine";
 import { useLive } from "@/lib/game/hooks";
 import { ROLE_INFO } from "@/lib/game/rules";
 import { getScenario } from "@/lib/game/scenarios";
-import { readLocalRun, readPlayerToken, saveLocalRun } from "@/lib/game/session";
+import { readLocalRun, readPlayerToken, runSlot, saveLocalRun } from "@/lib/game/session";
 import { ROLES, type Role, type Scenario } from "@/lib/game/types";
 import { cn } from "@/lib/utils";
 
@@ -247,7 +247,9 @@ export function PlayerApp({ gameId }: { gameId: string }) {
   // After a refresh the run resumes from whichever copy got further: this
   // browser's (it may hold a change whose save had not landed) or the server's.
   const serverRun = view?.player.run ?? null;
-  const [localRun] = useState(() => (typeof window === "undefined" ? null : readLocalRun<RunState>(gameId)));
+  const slot = token ? runSlot(gameId, token) : null;
+  // read once the token is known (it is not during hydration)
+  const localRun = useMemo(() => (slot ? readLocalRun<RunState>(slot) : null), [slot]);
   const resumed = newerRun(localRun, serverRun);
   const shownRun = run ?? resumed;
 
@@ -260,7 +262,7 @@ export function PlayerApp({ gameId }: { gameId: string }) {
 
   function change(next: RunState) {
     setRun(next);
-    saveLocalRun(gameId, next);
+    if (slot) saveLocalRun(slot, next);
     save(next);
   }
 

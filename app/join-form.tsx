@@ -10,13 +10,30 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { findGame, GameApiError, joinGame } from "@/lib/game/api";
-import { readPlayerToken, savePlayerToken } from "@/lib/game/session";
+import { findGame, GameApiError, getPlayerView, joinGame } from "@/lib/game/api";
+import { readStoredPlayers, savePlayerToken } from "@/lib/game/session";
 
 type Problem =
   | { field: "code"; message: string }
   | { field: "nickname"; message: string }
   | { field: "form"; message: string; resultsGameId?: string };
+
+/** The participant this browser already joined the game as under this nickname, if any. */
+async function storedPlayerNamed(gameId: string, nickname: string): Promise<string | null> {
+  const players = readStoredPlayers(gameId);
+  const known = players.find((player) => player.nickname === nickname);
+  if (known) return known.token;
+  // tokens saved before nicknames were stored: ask the server whose they are
+  for (const player of players.filter((stored) => stored.nickname === null)) {
+    try {
+      const view = await getPlayerView(player.token);
+      if (view.player.nickname === nickname) return player.token;
+    } catch {
+      // a token the server no longer knows matches nobody
+    }
+  }
+  return null;
+}
 
 export function JoinForm({ initialCode }: { initialCode: string }) {
   const router = useRouter();
@@ -44,8 +61,11 @@ export function JoinForm({ initialCode }: { initialCode: string }) {
         setProblem({ field: "code", message: "그런 입장 코드의 게임이 없어요. 큰 화면의 코드를 다시 확인해 주세요." });
         return;
       }
-      // Same device and browser: go back to the run (or the ending) already started here.
-      if (readPlayerToken(found.gameId)) {
+      // Same browser and nickname: go back to that participant's run (or ending).
+      // Another nickname joins as a new participant; both stay on this browser.
+      const stored = await storedPlayerNamed(found.gameId, name);
+      if (stored) {
+        savePlayerToken(found.gameId, stored, name);
         router.push(`/play/${found.gameId}`);
         return;
       }
@@ -58,7 +78,7 @@ export function JoinForm({ initialCode }: { initialCode: string }) {
         return;
       }
       const joined = await joinGame(code, name);
-      savePlayerToken(joined.gameId, joined.token);
+      savePlayerToken(joined.gameId, joined.token, name);
       router.push(`/play/${joined.gameId}`);
     } catch (reason) {
       const codeName = reason instanceof GameApiError ? reason.code : "unknown";
