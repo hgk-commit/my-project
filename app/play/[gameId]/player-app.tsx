@@ -28,8 +28,18 @@ import { cn } from "@/lib/utils";
 
 const RETRY_MS = 3000;
 
-function Shell({ children }: { children: React.ReactNode }) {
-  return <main className="mx-auto flex w-full max-w-[400px] flex-col gap-3 px-3 pt-4 pb-10">{children}</main>;
+const SHELL_WIDTH = {
+  narrow: "max-w-[400px] lg:max-w-xl",
+  medium: "max-w-[400px] lg:max-w-3xl",
+  play: "max-w-[400px] lg:max-w-[1400px]",
+} as const;
+
+function Shell({ children, width = "narrow" }: { children: React.ReactNode; width?: keyof typeof SHELL_WIDTH }) {
+  return (
+    <main className={cn("mx-auto flex w-full flex-col gap-3 px-3 pt-4 pb-10 lg:gap-5 lg:px-8 lg:pt-10", SHELL_WIDTH[width])}>
+      {children}
+    </main>
+  );
 }
 
 function useToken(gameId: string) {
@@ -101,13 +111,13 @@ function RolePicker({ nickname, onStart }: { nickname: string; onStart: (role: R
   }
 
   return (
-    <Shell>
+    <Shell width="medium">
       <div className="pt-5">
-        <p className="text-sm text-muted-foreground">{nickname} 님, 반가워요</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">어떤 역할을 맡아 볼까요?</h1>
-        <p className="mt-1 text-muted-foreground">평소와 반대 자리에 앉아 보면 더 재밌어요.</p>
+        <p className="text-sm text-muted-foreground lg:text-base">{nickname} 님, 반가워요</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight lg:text-4xl">어떤 역할을 맡아 볼까요?</h1>
+        <p className="mt-1 text-muted-foreground lg:text-lg">평소와 반대 자리에 앉아 보면 더 재밌어요.</p>
       </div>
-      <div role="radiogroup" aria-label="역할" className="flex flex-col gap-3">
+      <div role="radiogroup" aria-label="역할" className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-5">
         {ROLES.map((option) => {
           const info = ROLE_INFO[option];
           return (
@@ -136,7 +146,7 @@ function RolePicker({ nickname, onStart }: { nickname: string; onStart: (role: R
           <AlertDescription>시작하지 못했어요. 연결을 확인하고 다시 눌러 주세요.</AlertDescription>
         </Alert>
       ) : null}
-      <Button size="lg" className="h-12 w-full text-base" disabled={!role || pending} onClick={start}>
+      <Button size="lg" className="h-12 w-full text-base lg:h-14 lg:text-lg" disabled={!role || pending} onClick={start}>
         {pending ? "시작하는 중…" : "시작하기"}
       </Button>
     </Shell>
@@ -156,13 +166,13 @@ function Playing({
 }) {
   const info = ROLE_INFO[run.role];
   const delta = run.resolution ? { da: run.resolution.da, db: run.resolution.db, key: `${run.index}` } : null;
-  return (
-    <Shell>
+  const status = (
+    <div className="tg-status">
       <div className="flex items-center justify-between">
-        <Badge variant="secondary">
+        <Badge variant="secondary" className="lg:h-7 lg:px-3 lg:text-sm">
           {info.icon} {info.name}
         </Badge>
-        <span className="text-sm text-muted-foreground" data-testid="situation-count">
+        <span className="text-sm text-muted-foreground lg:text-base" data-testid="situation-count">
           {run.index + 1} / {SITUATIONS_PER_RUN}
         </span>
       </div>
@@ -177,7 +187,11 @@ function Playing({
           연결이 불안정해 저장을 다시 시도하는 중이에요. 계속 진행해도 괜찮아요.
         </p>
       ) : null}
-      <SituationPanel key={run.index} scenario={scenario} run={run} onChange={onChange} />
+    </div>
+  );
+  return (
+    <Shell width="play">
+      <SituationPanel key={run.index} scenario={scenario} run={run} onChange={onChange} status={status} />
     </Shell>
   );
 }
@@ -190,8 +204,8 @@ function Waiting({ run, view }: { run: RunState; view: PlayerView }) {
         <div className="text-[56px]" aria-hidden>
           ☕
         </div>
-        <h1 className="text-2xl font-semibold">다 풀었어요!</h1>
-        <p className="text-muted-foreground">진행자가 결과를 공개하면 여기에 결말이 나옵니다.</p>
+        <h1 className="text-2xl font-semibold lg:text-4xl">다 풀었어요!</h1>
+        <p className="text-muted-foreground lg:text-lg">진행자가 결과를 공개하면 여기에 결말이 나옵니다.</p>
         <div className="tg-bounce" aria-hidden>
           <i />
           <i />

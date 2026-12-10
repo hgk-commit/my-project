@@ -28,7 +28,12 @@ export function ComicScene({ actors, sfx, reacted = false, burst }: Props) {
         <span
           key={`${emoji}-${k}`}
           className="tg-actor"
-          style={{ left: `${x}%`, bottom: y, fontSize: size, animationDelay: `${k * 90}ms` }}
+          style={{
+            left: `${x}%`,
+            bottom: `calc(${y}px * var(--actor-scale, 1))`,
+            fontSize: `calc(${size}px * var(--actor-scale, 1))`,
+            animationDelay: `${k * 90}ms`,
+          }}
         >
           <span className={`a-${anim}`}>{emoji}</span>
         </span>

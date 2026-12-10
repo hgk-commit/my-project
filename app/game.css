@@ -241,6 +241,71 @@
 .tg-rank.top { background: color-mix(in oklch, var(--chart-2) 25%, var(--card)) }
 .tg-qr { border-radius: 20px }
 
+/* play layout: one column on phones; on wide screens status and cards beside a two-part situation card */
+.tg-play, .tg-play-side, .tg-status { display: flex; flex-direction: column; gap: 12px }
+@media (min-width: 1024px) {
+  .tg-play { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; align-items: start }
+  .tg-play-side { position: sticky; top: 24px; gap: 20px }
+  .tg-status { gap: 16px; padding: 20px; border: 2px solid var(--border); border-radius: 24px; background: var(--card) }
+  .tg-gauges { grid-template-columns: 1fr; gap: 14px }
+  .tg-gauge-label { font-size: 15px }
+  .tg-track { height: 16px }
+  .tg-delta { font-size: 18px }
+  .tg-dots i { width: 12px; height: 12px }
+  .tg-dots i.now { width: 26px }
+  .tg-cards { grid-template-columns: 1fr; gap: 12px }
+  .tg-ccard { display: grid; grid-template-columns: 40px 1fr; column-gap: 10px; align-items: center; padding: 12px 14px }
+  .tg-ccard .ci { font-size: 30px; grid-row: span 2 }
+  .tg-ccard b { font-size: 17px; margin-top: 0 }
+  .tg-ccard .cd { font-size: 13px }
+  .tg-sit { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 32px; padding: 28px; border-radius: 32px; --actor-scale: 1.6 }
+  .tg-sit-act { display: flex; flex-direction: column; justify-content: center }
+  .tg-clock { font-size: 15px; padding: 5px 12px }
+  .tg-follow { font-size: 14px; padding: 4px 10px }
+  .tg-timer b { font-size: 20px; min-width: 34px }
+  .tg-timer .tt { height: 12px }
+  .tg-scene { height: 240px }
+  .tg-scene .tg-sfx { font-size: 22px }
+  .tg-wall span { font-size: 26px }
+  .tg-stamp { top: 210px; left: 48px; font-size: 20px }
+  .tg-title { font-size: 32px; margin-top: 18px }
+  .tg-face { width: 72px; height: 72px; font-size: 40px }
+  .tg-who .text-sm { font-size: 16px }
+  .tg-bubble { font-size: 18px; padding: 14px 16px }
+  .tg-choices { margin-top: 0; gap: 12px }
+  .tg-choice { font-size: 18px; padding: 15px 18px; border-radius: 22px }
+  .tg-choice .k { width: 34px; height: 34px; font-size: 18px }
+  .tg-armed-note { font-size: 16px }
+  .tg-react { font-size: 18px; padding: 16px 18px }
+  .tg-role { padding: 28px }
+  .tg-role .ico { font-size: 52px }
+  .tg-role b { font-size: 24px }
+  .tg-role .text-sm { font-size: 16px }
+  .tg-ending .big { font-size: 96px }
+  .tg-score { font-size: 80px }
+  .tg-calc { font-size: 16px }
+}
+
+/* big screen: grow with the projector instead of stopping at a laptop size */
+.tg-join-code { font-size: clamp(3rem, 5.2vw, 8rem) }
+.tg-ring { width: clamp(220px, 19vw, 380px); height: clamp(220px, 19vw, 380px) }
+.tg-ring, .tg-ring > div { border-radius: 50% }
+.tg-ring > div { width: 78%; height: 78% }
+.tg-ring b { font-size: clamp(52px, 5vw, 104px) }
+.tg-ring .text-2xl { font-size: clamp(24px, 2vw, 40px) }
+.tg-ring .text-base { font-size: clamp(16px, 1.2vw, 24px) }
+.tg-stat { font-size: clamp(22px, 1.7vw, 34px); padding: clamp(12px, 1vw, 20px) 0 }
+.tg-stat b { font-size: clamp(30px, 2.6vw, 54px) }
+.tg-chip { font-size: clamp(18px, 1.35vw, 28px); padding: clamp(6px, .5vw, 10px) clamp(12px, 1vw, 20px) }
+@media (min-width: 1280px) {
+  .tg-rank { grid-template-columns: clamp(34px, 3vw, 56px) 1fr auto auto; gap: 14px; padding: clamp(10px, .9vw, 18px) clamp(12px, 1.1vw, 22px) }
+  .tg-rank .n { font-size: clamp(18px, 1.6vw, 32px) }
+  .tg-rank .nick { font-size: clamp(16px, 1.3vw, 26px) }
+  .tg-rank .sub { font-size: clamp(12px, .9vw, 17px) }
+  .tg-rank .pts { font-size: clamp(16px, 1.6vw, 32px) }
+  .tg-rank .tg-crown { font-size: clamp(18px, 1.6vw, 32px) }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [class*="tg-"], [class*="tg-"]::before, [class*="tg-"]::after,
   [class*="tg-"] *, [class*="tg-"] *::before, [class*="tg-"] *::after {

@@ -68,9 +68,9 @@ export function ResultsReplay({ gameId }: { gameId: string }) {
     : "";
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
+    <main className="mx-auto flex w-full max-w-[1920px] flex-col gap-6 px-4 py-8 sm:px-6 2xl:px-12">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <Brand>{game.workshopName}</Brand>
+        <Brand className="2xl:text-3xl">{game.workshopName}</Brand>
         {scenario ? (
           <Badge variant="secondary" className="h-7 px-3 text-sm">
             {scenario.icon} {scenario.name}

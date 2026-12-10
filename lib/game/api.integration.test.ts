@@ -17,7 +17,9 @@ import {
   startRole,
 } from "@/lib/game/api";
 import { advance, choose, startRun } from "@/lib/game/engine";
-import { quarterClose as scenario } from "@/lib/game/scenarios/quarter-close";
+import { getScenario } from "@/lib/game/scenarios";
+
+const scenario = getScenario("quarter-close")!;
 import { getSupabase } from "@/lib/supabase/client";
 
 const configured = Boolean(

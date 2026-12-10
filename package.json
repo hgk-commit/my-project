@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "scenarios": "bun scripts/build-scenarios.ts",
+    "predev": "bun scripts/build-scenarios.ts",
     "dev": "next dev",
+    "prebuild": "bun scripts/build-scenarios.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

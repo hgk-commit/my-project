@@ -12,7 +12,9 @@ import {
   type RunState,
 } from "@/lib/game/engine";
 import { endingFor, finalScore } from "@/lib/game/rules";
-import { quarterClose as scenario } from "@/lib/game/scenarios/quarter-close";
+import { getScenario } from "@/lib/game/scenarios";
+
+const scenario = getScenario("quarter-close")!;
 
 function seeded(seed: number) {
   let t = seed >>> 0;
