@@ -9,7 +9,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-cute), var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,38 +49,39 @@
 }
 
 :root {
+  /* Pastel "office snack" palette: strawberry pink, mint, lemon on warm cream. */
+  --background: oklch(0.985 0.014 75);
+  --foreground: oklch(0.3 0.045 15);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.147 0.004 49.3);
+  --card-foreground: oklch(0.3 0.045 15);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.147 0.004 49.3);
-  --primary: oklch(0.214 0.009 43.1);
-  --primary-foreground: oklch(0.986 0.002 67.8);
-  --secondary: oklch(0.96 0.002 17.2);
-  --secondary-foreground: oklch(0.214 0.009 43.1);
-  --muted: oklch(0.96 0.002 17.2);
-  --muted-foreground: oklch(0.547 0.021 43.1);
-  --accent: oklch(0.96 0.002 17.2);
-  --accent-foreground: oklch(0.214 0.009 43.1);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0.005 34.3);
-  --input: oklch(0.922 0.005 34.3);
-  --ring: oklch(0.714 0.014 41.2);
-  --chart-1: oklch(0.845 0.143 164.978);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.596 0.145 163.225);
-  --chart-4: oklch(0.508 0.118 165.612);
-  --chart-5: oklch(0.432 0.095 166.913);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.986 0.002 67.8);
-  --sidebar-foreground: oklch(0.147 0.004 49.3);
-  --sidebar-primary: oklch(0.214 0.009 43.1);
-  --sidebar-primary-foreground: oklch(0.986 0.002 67.8);
-  --sidebar-accent: oklch(0.96 0.002 17.2);
-  --sidebar-accent-foreground: oklch(0.214 0.009 43.1);
-  --sidebar-border: oklch(0.922 0.005 34.3);
-  --sidebar-ring: oklch(0.714 0.014 41.2);
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.147 0.004 49.3);
+  --popover-foreground: oklch(0.3 0.045 15);
+  --primary: oklch(0.53 0.19 4);
+  --primary-foreground: oklch(0.99 0.005 4);
+  --secondary: oklch(0.955 0.03 5);
+  --secondary-foreground: oklch(0.36 0.07 5);
+  --muted: oklch(0.955 0.022 60);
+  --muted-foreground: oklch(0.5 0.05 20);
+  --accent: oklch(0.95 0.035 340);
+  --accent-foreground: oklch(0.36 0.07 5);
+  --destructive: oklch(0.55 0.21 25);
+  --border: oklch(0.9 0.04 10);
+  --input: oklch(0.9 0.04 10);
+  --ring: oklch(0.75 0.11 5);
+  --chart-1: oklch(0.8 0.11 175);
+  --chart-2: oklch(0.87 0.12 90);
+  --chart-3: oklch(0.7 0.16 5);
+  --chart-4: oklch(0.5 0.12 165);
+  --chart-5: oklch(0.75 0.12 300);
+  --radius: 1rem;
+  --sidebar: oklch(0.985 0.014 75);
+  --sidebar-foreground: oklch(0.3 0.045 15);
+  --sidebar-primary: oklch(0.53 0.19 4);
+  --sidebar-primary-foreground: oklch(0.99 0.005 4);
+  --sidebar-accent: oklch(0.95 0.035 340);
+  --sidebar-accent-foreground: oklch(0.36 0.07 5);
+  --sidebar-border: oklch(0.9 0.04 10);
+  --sidebar-ring: oklch(0.75 0.11 5);
 }
 
 .dark {
@@ -123,6 +124,14 @@
   }
   body {
     @apply bg-background text-foreground;
+    background-image: radial-gradient(oklch(0.92 0.04 10) 1px, transparent 1.4px);
+    background-size: 22px 22px;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-heading);
+    /* Jua has one weight; never fake a bold one from it */
+    font-synthesis-weight: none;
+    letter-spacing: 0;
   }
   html {
     @apply font-sans;

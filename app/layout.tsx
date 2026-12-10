@@ -1,11 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Inter } from "next/font/google";
+import { Geist_Mono, Inter, Jua } from "next/font/google";
 
 import "./globals.css";
 import "./game.css";
 import { cn } from "@/lib/utils";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
+
+// Rounded Korean display face for headings, titles and big numbers.
+const jua = Jua({ weight: "400", preload: false, variable: "--font-cute" });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -24,7 +27,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={cn("h-full", "antialiased", geistMono.variable, "font-sans", inter.variable)}>
+    <html lang="ko" className={cn("h-full", "antialiased", geistMono.variable, "font-sans", inter.variable, jua.variable)}>
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );

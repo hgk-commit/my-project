@@ -208,6 +208,39 @@
 .tg-crown { display: inline-block; animation: tg-crown 1.4s ease-in-out infinite }
 @keyframes tg-crown { 50% { transform: rotate(-12deg) translateY(-2px) } }
 
+/* cute theme: chunky rounded shapes, soft candy shadows, rounded display face */
+.tg-title, .tg-role b, .tg-scenario b, .tg-ccard b, .tg-join-code, .tg-ring b, .tg-stat b,
+.tg-score, .tg-rank .n, .tg-rank .pts, .tg-choice .k, .tg-stamp, .tg-clock {
+  font-family: var(--font-heading); font-weight: 400; font-synthesis-weight: none; letter-spacing: .01em }
+.tg-sit { border: 2px solid var(--border); border-radius: 26px; box-shadow: 0 6px 0 color-mix(in oklch, var(--chart-3) 22%, transparent) }
+.tg-title { font-size: 23px; line-height: 1.25 }
+.tg-scene { border-radius: 18px; border-width: 2.5px }
+.tg-face { background: color-mix(in oklch, var(--chart-2) 45%, var(--card)); border: 2px solid var(--card); box-shadow: 0 0 0 2px var(--border) }
+.tg-bubble { border-radius: 6px 20px 20px 20px }
+.tg-track { height: 12px; box-shadow: inset 0 1px 2px color-mix(in oklch, var(--foreground) 10%, transparent) }
+.tg-choice { border: 2px solid var(--border); border-radius: 18px; background: var(--card); transition: transform .15s, border-color .2s, opacity .3s, background .2s, box-shadow .2s }
+.tg-choice:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 0 color-mix(in oklch, var(--chart-3) 30%, transparent) }
+.tg-choice .k { width: 28px; height: 28px; border-radius: 99px; background: var(--secondary); color: var(--primary); font-size: 15px }
+.tg-choice.picked { border-color: var(--primary); background: var(--secondary); box-shadow: 0 4px 0 color-mix(in oklch, var(--primary) 35%, transparent) }
+.tg-choice.picked .k { background: var(--primary); color: var(--primary-foreground) }
+.tg-react { border: 2px dashed var(--ring); border-radius: 18px; background: color-mix(in oklch, var(--chart-2) 18%, var(--card)) }
+.tg-stamp { border-radius: 10px; font-size: 15px }
+.tg-ccard { border-radius: 16px; border-color: var(--chart-3); box-shadow: 0 4px 0 var(--chart-3) }
+.tg-ccard b { font-size: 14px }
+.tg-ccard.armed { background: var(--chart-2); color: var(--foreground); border-color: var(--primary); box-shadow: 0 4px 0 var(--primary) }
+.tg-ccard.armed .cd { color: var(--secondary-foreground) }
+.tg-role, .tg-scenario { border-radius: 24px; transition: border-color .2s, transform .15s, box-shadow .2s }
+.tg-role[aria-checked="true"], .tg-scenario[aria-checked="true"] { background: var(--secondary); box-shadow: 0 5px 0 color-mix(in oklch, var(--primary) 40%, transparent) }
+.tg-ending { border: 2px solid var(--border); border-radius: 28px; box-shadow: 0 6px 0 color-mix(in oklch, var(--chart-3) 22%, transparent) }
+.tg-score { font-size: 56px; color: var(--primary) }
+.tg-win { color: var(--secondary-foreground) }
+.tg-join-code { color: var(--primary) }
+.tg-ring b { color: var(--primary) }
+.tg-chip { border: 2px solid var(--border); background: color-mix(in oklch, var(--chart-1) 22%, var(--card)) }
+.tg-rank { border: 2px solid var(--border); border-radius: 16px; background: var(--card) }
+.tg-rank.top { background: color-mix(in oklch, var(--chart-2) 25%, var(--card)) }
+.tg-qr { border-radius: 20px }
+
 @media (prefers-reduced-motion: reduce) {
   [class*="tg-"], [class*="tg-"]::before, [class*="tg-"]::after,
   [class*="tg-"] *, [class*="tg-"] *::before, [class*="tg-"] *::after {
