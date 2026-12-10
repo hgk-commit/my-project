@@ -160,6 +160,8 @@
 .tg-scenario { display: flex; gap: 14px; align-items: flex-start; text-align: left; font: inherit; width: 100%; border: 2px solid var(--border); border-radius: calc(var(--radius) * 1.4); padding: 18px; background: var(--card); color: var(--card-foreground); cursor: pointer }
 .tg-scenario[aria-checked="true"] { border-color: var(--primary) }
 .tg-scenario .ico { font-size: 34px; line-height: 1 }
+/* game guide on the join screen */
+.tg-guide-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--secondary); font-size: 20px; line-height: 1 }
 
 /* waiting */
 .tg-bounce { display: flex; gap: 6px; justify-content: center; margin: 8px 0 }
@@ -194,6 +196,7 @@
 .tg-stat { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 22px }
 .tg-stat b { font-size: 30px; font-variant-numeric: tabular-nums }
 .tg-stat:last-child { border-bottom: 0 }
+.tg-stat .tg-of { font-size: .6em; color: var(--muted-foreground) }
 
 /* ranking */
 .tg-rank { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--background) }
@@ -202,7 +205,7 @@
 @keyframes tg-rank-in { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
 .tg-rank .n { font-weight: 700; font-size: 18px; text-align: center; font-variant-numeric: tabular-nums }
 .tg-rank.top { border-color: var(--primary); border-width: 2px }
-.tg-rank .nick { font-weight: 600 }
+.tg-rank .nick { font-weight: 600; word-break: keep-all }
 .tg-rank .sub { font-size: 12px; color: var(--muted-foreground) }
 .tg-rank .pts { font-weight: 700; font-variant-numeric: tabular-nums }
 .tg-crown { display: inline-block; animation: tg-crown 1.4s ease-in-out infinite }
@@ -238,6 +241,9 @@
 .tg-ring b { color: var(--primary) }
 .tg-chip { border: 2px solid var(--border); background: color-mix(in oklch, var(--chart-1) 22%, var(--card)) }
 .tg-rank { border: 2px solid var(--border); border-radius: 16px; background: var(--card) }
+.tg-rank.me { background: color-mix(in oklch, var(--primary) 10%, var(--card)); border-color: var(--primary) }
+.tg-me { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: 11px; line-height: 18px; vertical-align: 2px }
+.tg-demo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--secondary); font-size: 14px }
 .tg-rank.top { background: color-mix(in oklch, var(--chart-2) 25%, var(--card)) }
 .tg-qr { border-radius: 20px }
 
