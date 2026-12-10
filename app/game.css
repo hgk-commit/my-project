@@ -160,6 +160,8 @@
 .tg-scenario { display: flex; gap: 14px; align-items: flex-start; text-align: left; font: inherit; width: 100%; border: 2px solid var(--border); border-radius: calc(var(--radius) * 1.4); padding: 18px; background: var(--card); color: var(--card-foreground); cursor: pointer }
 .tg-scenario[aria-checked="true"] { border-color: var(--primary) }
 .tg-scenario .ico { font-size: 34px; line-height: 1 }
+/* game guide on the join screen */
+.tg-guide-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--secondary); font-size: 20px; line-height: 1 }
 
 /* waiting */
 .tg-bounce { display: flex; gap: 6px; justify-content: center; margin: 8px 0 }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Brand } from "@/components/game/brand";
+import { GameGuide } from "@/components/game/game-guide";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -78,71 +79,74 @@ export function JoinForm({ initialCode }: { initialCode: string }) {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-[400px] flex-col gap-4 px-4 pt-8 pb-10 lg:max-w-xl lg:gap-6 lg:pt-24">
-      <Brand />
-      <div>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight lg:text-5xl">오늘은 다른 사람이 되어 봅니다</h1>
-        <p className="mt-1 text-muted-foreground">큰 화면의 입장 코드를 넣어 주세요.</p>
+    <main className="mx-auto grid w-full max-w-[400px] gap-8 px-4 pt-8 pb-10 lg:max-w-6xl lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-8 lg:pt-20">
+      <div className="flex flex-col gap-4 lg:gap-6">
+        <Brand />
+        <div>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight break-keep lg:text-4xl xl:text-5xl">오늘은 다른 사람이 되어 봅니다</h1>
+          <p className="mt-1 text-muted-foreground">큰 화면의 입장 코드를 넣어 주세요.</p>
+        </div>
+        <form onSubmit={submit} noValidate>
+          <FieldGroup>
+            <Field data-invalid={problem?.field === "code" || undefined}>
+              <FieldLabel htmlFor="join-code">입장 코드</FieldLabel>
+              <Input
+                id="join-code"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={6}
+                value={code}
+                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                aria-invalid={problem?.field === "code" || undefined}
+                className="h-12 text-center text-2xl tracking-[0.3em] tabular-nums"
+              />
+              {problem?.field === "code" ? <FieldError>{problem.message}</FieldError> : null}
+            </Field>
+            <Field data-invalid={problem?.field === "nickname" || undefined}>
+              <FieldLabel htmlFor="nickname">닉네임</FieldLabel>
+              <Input
+                id="nickname"
+                maxLength={10}
+                autoComplete="off"
+                value={nickname}
+                onChange={(event) => setNickname(event.target.value)}
+                aria-invalid={problem?.field === "nickname" || undefined}
+                className="h-11 text-base"
+              />
+              {problem?.field === "nickname" ? (
+                <FieldError>{problem.message}</FieldError>
+              ) : (
+                <FieldDescription>큰 화면 순위에 이 이름으로 나옵니다</FieldDescription>
+              )}
+            </Field>
+            {problem?.field === "form" ? (
+              <Alert variant="destructive">
+                <AlertDescription>
+                  {problem.message}
+                  {problem.resultsGameId ? (
+                    <>
+                      {" "}
+                      <Link href={`/results/${problem.resultsGameId}`} className="font-medium underline underline-offset-4">
+                        결과 보기
+                      </Link>
+                    </>
+                  ) : null}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={pending}>
+              {pending ? "들어가는 중…" : "입장하기"}
+            </Button>
+          </FieldGroup>
+        </form>
+        <p className="mt-2 text-center text-sm text-muted-foreground">
+          진행자이신가요?{" "}
+          <Link href="/host" className="font-medium text-foreground underline underline-offset-4">
+            게임 열기
+          </Link>
+        </p>
       </div>
-      <form onSubmit={submit} noValidate>
-        <FieldGroup>
-          <Field data-invalid={problem?.field === "code" || undefined}>
-            <FieldLabel htmlFor="join-code">입장 코드</FieldLabel>
-            <Input
-              id="join-code"
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={6}
-              value={code}
-              onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-              aria-invalid={problem?.field === "code" || undefined}
-              className="h-12 text-center text-2xl tracking-[0.3em] tabular-nums"
-            />
-            {problem?.field === "code" ? <FieldError>{problem.message}</FieldError> : null}
-          </Field>
-          <Field data-invalid={problem?.field === "nickname" || undefined}>
-            <FieldLabel htmlFor="nickname">닉네임</FieldLabel>
-            <Input
-              id="nickname"
-              maxLength={10}
-              autoComplete="off"
-              value={nickname}
-              onChange={(event) => setNickname(event.target.value)}
-              aria-invalid={problem?.field === "nickname" || undefined}
-              className="h-11 text-base"
-            />
-            {problem?.field === "nickname" ? (
-              <FieldError>{problem.message}</FieldError>
-            ) : (
-              <FieldDescription>큰 화면 순위에 이 이름으로 나옵니다</FieldDescription>
-            )}
-          </Field>
-          {problem?.field === "form" ? (
-            <Alert variant="destructive">
-              <AlertDescription>
-                {problem.message}
-                {problem.resultsGameId ? (
-                  <>
-                    {" "}
-                    <Link href={`/results/${problem.resultsGameId}`} className="font-medium underline underline-offset-4">
-                      결과 보기
-                    </Link>
-                  </>
-                ) : null}
-              </AlertDescription>
-            </Alert>
-          ) : null}
-          <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={pending}>
-            {pending ? "들어가는 중…" : "입장하기"}
-          </Button>
-        </FieldGroup>
-      </form>
-      <p className="mt-6 text-center text-sm text-muted-foreground">
-        진행자이신가요?{" "}
-        <Link href="/host" className="font-medium text-foreground underline underline-offset-4">
-          게임 열기
-        </Link>
-      </p>
+      <GameGuide />
     </main>
   );
 }
