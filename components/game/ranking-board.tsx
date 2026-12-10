@@ -58,12 +58,12 @@ export function RankingBoard({ ranking, animate, replayKey = 0 }: Props) {
         return (
           <Card key={role}>
             <CardHeader className="flex flex-row items-center justify-between gap-2">
-              <CardTitle className="text-xl">
+              <CardTitle className="text-xl 2xl:text-3xl">
                 <h2>
                   {info.icon} {info.name}
                 </h2>
               </CardTitle>
-              <span className="text-sm text-muted-foreground">
+              <span className="text-sm text-muted-foreground 2xl:text-xl">
                 {info.promoted} {promoted}명 · {info.stayed} {rows.length - promoted}명
               </span>
             </CardHeader>
@@ -71,7 +71,7 @@ export function RankingBoard({ ranking, animate, replayKey = 0 }: Props) {
               {rows.length === 0 ? (
                 <p className="text-sm text-muted-foreground">이 역할을 고른 사람이 없어요.</p>
               ) : (
-                <ol className="flex flex-col gap-2" aria-label={`${info.name} 순위`}>
+                <ol className="flex flex-col gap-2 2xl:gap-3" aria-label={`${info.name} 순위`}>
                   {rows.map((row) => {
                     const ending = endingFor(role, row.score);
                     const isIn = visible.has(`${role}:${row.rank}`);
@@ -100,7 +100,7 @@ export function RankingBoard({ ranking, animate, replayKey = 0 }: Props) {
                               : `${SITUATIONS_PER_RUN}개 모두 풂`}
                           </div>
                         </span>
-                        <Badge variant="outline" className={cn(ending.promoted && "tg-win")}>
+                        <Badge variant="outline" className={cn("2xl:h-8 2xl:px-3 2xl:text-base", ending.promoted && "tg-win")}>
                           {ending.name}
                         </Badge>
                         <span className="pts">{row.score}</span>

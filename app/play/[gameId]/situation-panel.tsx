@@ -27,6 +27,8 @@ type Props = {
   scenario: Scenario;
   run: RunState;
   onChange: (next: RunState) => void;
+  /** role, progress and gauges; sits above the chance cards (beside the situation on wide screens) */
+  status: React.ReactNode;
 };
 
 function stampFor({ da, db, kind }: Resolution) {
@@ -94,7 +96,7 @@ function useCountdown(running: boolean, onExpire: () => void) {
   return left;
 }
 
-export function SituationPanel({ scenario, run, onChange }: Props) {
+export function SituationPanel({ scenario, run, onChange, status }: Props) {
   const reduced = usePrefersReducedMotion();
   const current = currentSituation(scenario, run);
   const resolution = run.resolution;
@@ -133,29 +135,32 @@ export function SituationPanel({ scenario, run, onChange }: Props) {
   }
 
   return (
-    <>
-      <div className="tg-cards" aria-label="찬스 카드">
-        {cards.map((card) => {
-          const used = run.usedCards.includes(card.id);
-          const armed = run.armed === card.id;
-          return (
-            <button
-              key={card.id}
-              type="button"
-              className={cn("tg-ccard", used && "used", armed && "armed", flipped === card.id && "flip")}
-              disabled={used || resolution !== null}
-              aria-pressed={card.effect === "skip" ? undefined : armed}
-              aria-label={`${card.name}: ${card.description}${used ? " (사용함)" : armed ? " (준비됨)" : ""}`}
-              onClick={() => pressCard(card.id)}
-            >
-              <span className="ci" aria-hidden>
-                {card.icon}
-              </span>
-              <b>{card.name}</b>
-              <span className="cd">{card.description}</span>
-            </button>
-          );
-        })}
+    <div className="tg-play">
+      <div className="tg-play-side">
+        {status}
+        <div className="tg-cards" aria-label="찬스 카드">
+          {cards.map((card) => {
+            const used = run.usedCards.includes(card.id);
+            const armed = run.armed === card.id;
+            return (
+              <button
+                key={card.id}
+                type="button"
+                className={cn("tg-ccard", used && "used", armed && "armed", flipped === card.id && "flip")}
+                disabled={used || resolution !== null}
+                aria-pressed={card.effect === "skip" ? undefined : armed}
+                aria-label={`${card.name}: ${card.description}${used ? " (사용함)" : armed ? " (준비됨)" : ""}`}
+                onClick={() => pressCard(card.id)}
+              >
+                <span className="ci" aria-hidden>
+                  {card.icon}
+                </span>
+                <b>{card.name}</b>
+                <span className="cd">{card.description}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
       <section
         className={cn(
@@ -167,70 +172,74 @@ export function SituationPanel({ scenario, run, onChange }: Props) {
         aria-label={`상황 ${run.index + 1}`}
         data-hurry={hurry || undefined}
       >
-        <div className="flex flex-wrap gap-1.5">
-          <span className="tg-clock">
-            <span className="pulse" aria-hidden />
-            {situation.clock}
-          </span>
-          {isFollowUp ? <span className="tg-follow">↩ 지난 선택이 돌아왔어요</span> : null}
-        </div>
-        {stamp ? <span className={cn("tg-stamp", stamp.tone)}>{stamp.text}</span> : null}
-        <div className="tg-timer" aria-label="남은 시간">
-          <span aria-hidden>⏱️</span>
-          <div className="tt">
-            <div className="tf" style={{ width: `${resolution ? 0 : (left / TIME_LIMIT_SECONDS) * 100}%` }} />
+        <div className="tg-sit-story">
+          <div className="flex flex-wrap gap-1.5">
+            <span className="tg-clock">
+              <span className="pulse" aria-hidden />
+              {situation.clock}
+            </span>
+            {isFollowUp ? <span className="tg-follow">↩ 지난 선택이 돌아왔어요</span> : null}
           </div>
-          <b data-testid="time-left">{resolution ? 0 : Math.ceil(left)}</b>
-        </div>
-        <ComicScene
-          actors={outcome ? outcome.scene : situation.scene}
-          sfx={outcome ? outcome.sfx : situation.sfx}
-          reacted={Boolean(outcome) && !startedResolved}
-          burst={outcome?.face}
-        />
-        <h2 className={cn("tg-title", !startedResolved && "slam")}>{situation.title}</h2>
-        <div className="tg-who">
-          <div className={cn("tg-face", outcome && !startedResolved && "pop")} aria-hidden>
-            {outcome ? outcome.face : situation.face}
+          {stamp ? <span className={cn("tg-stamp", stamp.tone)}>{stamp.text}</span> : null}
+          <div className="tg-timer" aria-label="남은 시간">
+            <span aria-hidden>⏱️</span>
+            <div className="tt">
+              <div className="tf" style={{ width: `${resolution ? 0 : (left / TIME_LIMIT_SECONDS) * 100}%` }} />
+            </div>
+            <b data-testid="time-left">{resolution ? 0 : Math.ceil(left)}</b>
           </div>
-          <div className="flex flex-col gap-1">
-            <span className="text-sm text-muted-foreground">{situation.speaker}</span>
-            <p className="tg-bubble" aria-live="off">
-              {resolution ? situation.line : line.text}
-              {!resolution && !line.done ? <span className="tg-caret" aria-hidden /> : null}
+          <ComicScene
+            actors={outcome ? outcome.scene : situation.scene}
+            sfx={outcome ? outcome.sfx : situation.sfx}
+            reacted={Boolean(outcome) && !startedResolved}
+            burst={outcome?.face}
+          />
+          <h2 className={cn("tg-title", !startedResolved && "slam")}>{situation.title}</h2>
+          <div className="tg-who">
+            <div className={cn("tg-face", outcome && !startedResolved && "pop")} aria-hidden>
+              {outcome ? outcome.face : situation.face}
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="text-sm text-muted-foreground">{situation.speaker}</span>
+              <p className="tg-bubble" aria-live="off">
+                {resolution ? situation.line : line.text}
+                {!resolution && !line.done ? <span className="tg-caret" aria-hidden /> : null}
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="tg-sit-act">
+          <div className="tg-choices" role="group" aria-label="선택지">
+            {situation.choices.map((choice, index) => (
+              <button
+                key={choice.text}
+                type="button"
+                className={cn("tg-choice", resolution?.choice === index && "picked")}
+                disabled={resolution !== null}
+                onClick={() => pick(index)}
+              >
+                <span className="k" aria-hidden>
+                  {"ABCDE"[index]}
+                </span>
+                <span>{choice.text}</span>
+              </button>
+            ))}
+          </div>
+          {armedCard && !resolution ? (
+            <p className="tg-armed-note">🃏 {armedCard.name} 준비 완료! 다음 선택에 효과가 붙어요</p>
+          ) : null}
+          {outcome ? (
+            <p className="tg-react" role="status">
+              {outcome.reaction}
             </p>
-          </div>
+          ) : null}
+          {resolution ? (
+            <Button size="lg" className="mt-4 h-12 w-full text-base lg:h-14 lg:text-lg" onClick={() => onChange(advance(run))} autoFocus>
+              {isLast ? "다 풀었어요" : "다음 상황"}
+            </Button>
+          ) : null}
         </div>
-        <div className="tg-choices" role="group" aria-label="선택지">
-          {situation.choices.map((choice, index) => (
-            <button
-              key={choice.text}
-              type="button"
-              className={cn("tg-choice", resolution?.choice === index && "picked")}
-              disabled={resolution !== null}
-              onClick={() => pick(index)}
-            >
-              <span className="k" aria-hidden>
-                {"ABCDE"[index]}
-              </span>
-              <span>{choice.text}</span>
-            </button>
-          ))}
-        </div>
-        {armedCard && !resolution ? (
-          <p className="tg-armed-note">🃏 {armedCard.name} 준비 완료! 다음 선택에 효과가 붙어요</p>
-        ) : null}
-        {outcome ? (
-          <p className="tg-react" role="status">
-            {outcome.reaction}
-          </p>
-        ) : null}
       </section>
-      {resolution ? (
-        <Button size="lg" className="h-12 w-full text-base" onClick={() => onChange(advance(run))} autoFocus>
-          {isLast ? "다 풀었어요" : "다음 상황"}
-        </Button>
-      ) : null}
-    </>
+    </div>
   );
 }

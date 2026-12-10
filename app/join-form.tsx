@@ -78,10 +78,10 @@ export function JoinForm({ initialCode }: { initialCode: string }) {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-[400px] flex-col gap-4 px-4 pt-8 pb-10">
+    <main className="mx-auto flex w-full max-w-[400px] flex-col gap-4 px-4 pt-8 pb-10 lg:max-w-xl lg:gap-6 lg:pt-24">
       <Brand />
       <div>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">오늘은 다른 사람이 되어 봅니다</h1>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight lg:text-5xl">오늘은 다른 사람이 되어 봅니다</h1>
         <p className="mt-1 text-muted-foreground">큰 화면의 입장 코드를 넣어 주세요.</p>
       </div>
       <form onSubmit={submit} noValidate>

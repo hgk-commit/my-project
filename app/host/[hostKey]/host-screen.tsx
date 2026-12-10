@@ -22,9 +22,9 @@ function Header({ view }: { view: HostView }) {
   const scenario = getScenario(view.game.scenarioId);
   return (
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <Brand>{view.game.workshopName}</Brand>
+      <Brand className="2xl:text-3xl">{view.game.workshopName}</Brand>
       {scenario ? (
-        <Badge variant="secondary" className="h-7 px-3 text-sm">
+        <Badge variant="secondary" className="h-7 px-3 text-sm 2xl:h-10 2xl:px-5 2xl:text-xl">
           {scenario.icon} {scenario.name}
         </Badge>
       ) : null}
@@ -40,14 +40,14 @@ function Live({ view, onReveal, revealing }: { view: HostView; onReveal: () => v
   const allDone = joined > 0 && finished === joined;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(280px,380px)_1fr]">
+    <div className="grid gap-5 lg:grid-cols-[minmax(300px,30%)_1fr] 2xl:gap-8">
       <Card>
         <CardContent className="flex flex-col gap-4">
           <QrCode value={joinUrl} label="입장 주소 QR 코드" />
-          <p className="text-center text-lg text-muted-foreground">
+          <p className="text-center text-lg text-muted-foreground 2xl:text-2xl">
             <span className="font-semibold text-foreground">{origin.replace(/^https?:\/\//, "")}</span> 에서 입장 코드 입력
           </p>
-          <div className="tg-join-code text-5xl whitespace-nowrap lg:text-6xl" aria-label={`입장 코드 ${view.game.joinCode}`}>
+          <div className="tg-join-code whitespace-nowrap" aria-label={`입장 코드 ${view.game.joinCode}`}>
             {formatCode(view.game.joinCode)}
           </div>
         </CardContent>
@@ -86,7 +86,7 @@ function Live({ view, onReveal, revealing }: { view: HostView; onReveal: () => v
         </Card>
         <Card>
           <CardContent className="flex flex-col gap-3">
-            <b className="text-base">들어온 사람</b>
+            <b className="text-base 2xl:text-2xl">들어온 사람</b>
             {view.nicknames.length === 0 ? (
               <p className="text-muted-foreground">아직 아무도 들어오지 않았어요. QR 코드나 입장 코드로 들어와 주세요.</p>
             ) : (
@@ -101,10 +101,10 @@ function Live({ view, onReveal, revealing }: { view: HostView; onReveal: () => v
           </CardContent>
         </Card>
         <div className="flex flex-wrap items-center justify-end gap-3">
-          <span className="text-sm text-muted-foreground">
+          <span className="text-sm text-muted-foreground 2xl:text-xl">
             {allDone ? "모두 다 풀었어요" : "아직 푸는 사람은 지금까지의 점수로 결과에 들어갑니다"}
           </span>
-          <Button size="lg" className="h-12 px-6 text-base" onClick={onReveal} disabled={revealing || joined === 0}>
+          <Button size="lg" className="h-12 px-6 text-base 2xl:h-16 2xl:px-10 2xl:text-2xl" onClick={onReveal} disabled={revealing || joined === 0}>
             {revealing ? "공개하는 중…" : "결과 공개"}
           </Button>
         </div>
@@ -120,8 +120,8 @@ function Results({ view }: { view: HostView }) {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">결과 발표</h1>
-        <Button variant="outline" onClick={() => setReplay((count) => count + 1)}>
+        <h1 className="text-2xl font-semibold 2xl:text-4xl">결과 발표</h1>
+        <Button variant="outline" className="2xl:h-12 2xl:px-6 2xl:text-lg" onClick={() => setReplay((count) => count + 1)}>
           다시 공개 연출
         </Button>
       </div>
@@ -182,7 +182,7 @@ export function HostScreen({ hostKey }: { hostKey: string }) {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-6 py-8">
+    <main className="mx-auto flex w-full max-w-[1920px] flex-col gap-6 px-6 py-8 2xl:px-12">
       <Header view={view} />
       {revealError ? (
         <Alert variant="destructive">
