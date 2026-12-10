@@ -1,7 +1,24 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, test } from "vitest";
 
+import { getScenario, SCENARIOS } from "@/lib/game/scenarios";
+import { buildScenarios, OUTPUT_FILE, serialize } from "@/lib/game/scenarios/build";
 import { ROLES } from "@/lib/game/types";
-import { quarterClose as scenario } from "@/lib/game/scenarios/quarter-close";
+
+test("content/scenarios의 모든 md 파일이 형식과 게임 규칙을 지킨다", () => {
+  expect(buildScenarios().problems).toEqual([]);
+});
+
+test("앱이 읽는 generated.json이 md 파일과 같다 (다르면 bun run scenarios)", () => {
+  expect(readFileSync(OUTPUT_FILE, "utf8")).toBe(serialize(buildScenarios().scenarios));
+});
+
+test("시나리오 id가 겹치지 않는다", () => {
+  expect(new Set(SCENARIOS.map((scenario) => scenario.id)).size).toBe(SCENARIOS.length);
+});
+
+const scenario = getScenario("quarter-close")!;
 
 describe.each(ROLES)("시나리오 “분기 마감을 앞둔 사무 조직”의 %s 콘텐츠", (role) => {
   const { base, followUps } = scenario.roles[role];
