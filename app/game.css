@@ -1,0 +1,219 @@
+/*
+ * Game surfaces (scene, situation card, gauges, chance cards, ranking) ported
+ * from the approved prototype: docs/specs/team-role-game-first-version/prototype.html.
+ * General controls (buttons, fields, cards, badges) stay on shadcn components.
+ */
+
+/* gauges */
+.tg-gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.tg-gauge { position: relative }
+.tg-gauge-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted-foreground); margin-bottom: 4px }
+.tg-gauge-label b { color: var(--foreground); font-variant-numeric: tabular-nums }
+.tg-track { height: 10px; border-radius: 99px; background: var(--muted); overflow: hidden }
+.tg-fill { height: 100%; border-radius: 99px; background: var(--chart-3); transition: width .7s cubic-bezier(.3,1.4,.5,1) }
+.tg-gauge.b .tg-fill { background: var(--chart-1) }
+.tg-delta { position: absolute; right: 0; top: -6px; font-weight: 700; font-size: 15px; opacity: 0; pointer-events: none; animation: tg-float-up 1.1s ease-out }
+.tg-delta.up { color: var(--chart-4) }
+.tg-delta.down { color: var(--destructive) }
+@keyframes tg-float-up { 0% { opacity: 0; transform: translateY(6px) scale(.8) } 20% { opacity: 1; transform: translateY(-4px) scale(1.15) } 100% { opacity: 0; transform: translateY(-26px) } }
+
+/* progress dots */
+.tg-dots { display: flex; gap: 4px }
+.tg-dots i { width: 8px; height: 8px; border-radius: 99px; background: var(--muted); display: block; transition: background .3s, width .3s }
+.tg-dots i.done { background: var(--chart-3) }
+.tg-dots i.now { background: var(--primary); width: 18px }
+
+/* situation card */
+.tg-sit { position: relative; overflow: hidden; background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.4); padding: 16px }
+.tg-sit.enter { animation: tg-card-in .45s cubic-bezier(.2,1.2,.4,1) }
+@keyframes tg-card-in { from { opacity: 0; transform: translateX(40px) rotate(2deg) } to { opacity: 1; transform: none } }
+.tg-sit.shake { animation: tg-shake .45s }
+@keyframes tg-shake { 20%,60% { transform: translateX(-6px) } 40%,80% { transform: translateX(6px) } }
+.tg-sit.hurry { animation: tg-hurry .25s linear infinite }
+@keyframes tg-hurry { 50% { transform: translateX(1.5px) rotate(.3deg) } }
+.tg-clock { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: var(--primary); color: var(--primary-foreground) }
+.tg-clock .pulse { width: 7px; height: 7px; border-radius: 99px; background: var(--chart-1); animation: tg-pulse 1.2s infinite }
+@keyframes tg-pulse { 50% { opacity: .25 } }
+.tg-follow { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 500; background: color-mix(in oklch, var(--chart-1) 25%, var(--background)); border: 1px solid var(--chart-3); animation: tg-slam .5s cubic-bezier(.2,1.6,.4,1) }
+.tg-title { font-size: 19px; font-weight: 600; letter-spacing: -0.01em; margin-top: 14px }
+.tg-title.slam { animation: tg-slam .45s cubic-bezier(.2,1.6,.4,1) }
+@keyframes tg-slam { from { transform: scale(1.6); opacity: 0 } }
+.tg-who { display: flex; gap: 12px; align-items: flex-start; margin-top: 14px }
+.tg-face { flex: none; width: 52px; height: 52px; border-radius: 99px; background: var(--secondary); display: grid; place-items: center; font-size: 28px; border: 1px solid var(--border) }
+.tg-face.pop { animation: tg-pop .5s }
+@keyframes tg-pop { 40% { transform: scale(1.25) rotate(-8deg) } }
+.tg-bubble { background: var(--secondary); border-radius: 4px 14px 14px 14px; padding: 10px 12px; font-size: 15px; line-height: 1.55 }
+.tg-caret { display: inline-block; width: 2px; height: 1em; background: currentColor; vertical-align: -2px; animation: tg-pulse .8s infinite }
+.tg-choices { display: flex; flex-direction: column; gap: 8px; margin-top: 16px }
+.tg-choice { text-align: left; font: inherit; font-size: 15px; padding: 11px 13px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--background); color: var(--foreground); cursor: pointer; display: flex; gap: 10px; align-items: center; transition: transform .15s, border-color .2s, opacity .3s, background .2s }
+.tg-choice:hover:not(:disabled) { border-color: var(--ring); transform: translateX(3px) }
+.tg-choice:focus-visible { outline: 3px solid color-mix(in oklch, var(--ring) 50%, transparent); outline-offset: 1px }
+.tg-choice .k { flex: none; width: 24px; height: 24px; border-radius: 6px; background: var(--muted); display: grid; place-items: center; font-size: 12px; font-weight: 600 }
+.tg-choice.picked { border-color: var(--primary); background: var(--secondary) }
+.tg-choice:disabled { cursor: default }
+.tg-choice:disabled:not(.picked) { opacity: .35 }
+.tg-react { margin-top: 14px; padding: 12px 14px; border-radius: var(--radius); border: 1px dashed var(--ring); font-size: 15px; line-height: 1.5; animation: tg-react-in .4s ease-out }
+@keyframes tg-react-in { from { opacity: 0; transform: translateY(8px) } }
+.tg-stamp { position: absolute; z-index: 2; left: 30px; top: 150px; background: var(--card); font-weight: 800; font-size: 13px; letter-spacing: .05em; padding: 4px 10px; border: 2px solid currentColor; border-radius: 6px; transform: rotate(-12deg); animation: tg-stamp .5s forwards }
+@keyframes tg-stamp { 0% { opacity: 0; transform: rotate(-12deg) scale(2.2) } 60% { opacity: 1; transform: rotate(-12deg) scale(.9) } 100% { opacity: 1; transform: rotate(-12deg) scale(1) } }
+.tg-stamp.good { color: var(--chart-4) }
+.tg-stamp.bad { color: var(--destructive) }
+.tg-stamp.meh { color: var(--muted-foreground) }
+.tg-armed-note { font-size: 12px; font-weight: 600; color: var(--chart-4); margin-top: 8px }
+
+/* timer */
+.tg-timer { display: flex; align-items: center; gap: 8px; margin-top: 10px }
+.tg-timer .tt { flex: 1; height: 8px; border-radius: 99px; background: var(--muted); overflow: hidden; border: 1.5px solid var(--foreground) }
+.tg-timer .tf { height: 100%; background: var(--chart-2); transition: width .1s linear, background .3s }
+.tg-timer b { font-variant-numeric: tabular-nums; font-size: 14px; min-width: 28px; text-align: right }
+.tg-sit.hurry .tg-timer .tf { background: var(--destructive) }
+.tg-sit.hurry .tg-timer b { color: var(--destructive); animation: tg-pop .5s infinite }
+
+/* comic scene */
+.tg-scene { position: relative; height: 150px; margin: 12px -4px 0; overflow: hidden; border: 3px solid var(--foreground); border-radius: 6px;
+  background-color: var(--secondary);
+  background-image: radial-gradient(color-mix(in oklch, var(--foreground) 12%, transparent) 1.2px, transparent 1.6px),
+                    linear-gradient(transparent 78%, color-mix(in oklch, var(--muted-foreground) 18%, var(--secondary)) 78%);
+  background-size: 9px 9px, 100% 100% }
+.tg-scene::after { content: ""; position: absolute; inset: -40%; pointer-events: none; opacity: 0;
+  background: repeating-conic-gradient(from 0deg, color-mix(in oklch, var(--foreground) 22%, transparent) 0 2deg, transparent 2deg 12deg);
+  -webkit-mask: radial-gradient(circle, transparent 28%, #000 60%); mask: radial-gradient(circle, transparent 28%, #000 60%) }
+.tg-scene.punch { animation: tg-punch-cam .5s cubic-bezier(.2,1.5,.4,1) }
+.tg-scene.punch::after { animation: tg-speed .7s ease-out }
+@keyframes tg-punch-cam { 0% { transform: scale(1) } 25% { transform: scale(1.07) rotate(-1.5deg) } 50% { transform: scale(.98) rotate(1deg) } 100% { transform: none } }
+@keyframes tg-speed { 0% { opacity: 0; transform: rotate(0) } 20% { opacity: 1 } 100% { opacity: 0; transform: rotate(25deg) } }
+.tg-wall { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; opacity: .5; font-size: 16px }
+.tg-actor { position: absolute; transform: translateX(-50%); line-height: 1 }
+.tg-actor > span { display: inline-block; filter: drop-shadow(2px 3px 0 color-mix(in oklch, var(--foreground) 25%, transparent)) }
+.tg-scene.swap .tg-actor { animation: tg-actor-in .45s cubic-bezier(.2,1.4,.4,1) backwards }
+@keyframes tg-actor-in { from { opacity: 0; transform: translateX(-50%) translateY(20px) scale(.5) } }
+.tg-sfx { position: absolute; right: 4px; top: 2px; font-weight: 900; font-size: 16px; padding: 16px 20px;
+  background: var(--chart-1); color: oklch(0.2 0.03 165);
+  clip-path: polygon(50% 0, 61% 18%, 82% 6%, 78% 30%, 100% 34%, 84% 52%, 100% 70%, 77% 72%, 82% 96%, 61% 82%, 50% 100%, 39% 82%, 18% 96%, 23% 72%, 0 70%, 16% 52%, 0 34%, 22% 30%, 18% 6%, 39% 18%);
+  transform: rotate(8deg); animation: tg-sfx-in .5s cubic-bezier(.2,1.6,.4,1), tg-sfx-wiggle 1.6s ease-in-out .5s infinite }
+@keyframes tg-sfx-in { 0% { transform: rotate(8deg) scale(0) } 100% { transform: rotate(8deg) scale(1) } }
+@keyframes tg-sfx-wiggle { 50% { transform: rotate(3deg) scale(1.06) } }
+.tg-burst { position: absolute; left: 50%; top: 50%; pointer-events: none; z-index: 1 }
+.tg-burst i { position: absolute; font-style: normal; font-size: 22px; transform: translate(-50%,-50%); animation: tg-burst-out .9s ease-out forwards; opacity: 0 }
+@keyframes tg-burst-out { 0% { opacity: 1; transform: translate(-50%,-50%) scale(.3) } 70% { opacity: 1 } 100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1.1) rotate(40deg) } }
+
+/* actor animations (names come from scenario content) */
+.a-walkR { animation: tg-walk-r 1s ease-out, tg-bob 1.4s ease-in-out 1s infinite }
+@keyframes tg-walk-r { from { transform: translateX(160px) } 60% { transform: translateX(-6px) rotate(-4deg) } }
+.a-run { animation: tg-run .5s ease-in-out infinite }
+@keyframes tg-run { 0%,100% { transform: translateX(-8px) rotate(-6deg) } 50% { transform: translateX(8px) rotate(6deg) translateY(-4px) } }
+.a-bob { animation: tg-bob 1.4s ease-in-out infinite }
+@keyframes tg-bob { 50% { transform: translateY(-6px) } }
+.a-bounce { animation: tg-bounce-a .7s cubic-bezier(.3,0,.6,1) infinite }
+@keyframes tg-bounce-a { 0%,100% { transform: translateY(0) scaleY(.92) } 50% { transform: translateY(-18px) scaleY(1.05) } }
+.a-jump { animation: tg-jump 1s ease-in-out infinite }
+@keyframes tg-jump { 0%,100% { transform: translateY(0) rotate(0) } 50% { transform: translateY(-40px) rotate(180deg) } }
+.a-float { animation: tg-float 2.2s ease-in-out infinite }
+@keyframes tg-float { 0%,100% { transform: translateY(0) rotate(-6deg) } 50% { transform: translateY(-12px) rotate(6deg) } }
+.a-spin { animation: tg-spin 1.6s linear infinite }
+@keyframes tg-spin { to { transform: rotate(360deg) } }
+.a-shake, .a-buzz { animation: tg-shake-a .35s linear infinite }
+@keyframes tg-shake-a { 25% { transform: translateX(-3px) rotate(-4deg) } 75% { transform: translateX(3px) rotate(4deg) } }
+.a-wobble, .a-swagger { animation: tg-wobble-a 1.2s ease-in-out infinite }
+@keyframes tg-wobble-a { 25% { transform: rotate(-10deg) } 75% { transform: rotate(10deg) } }
+.a-dance { animation: tg-dance .6s ease-in-out infinite }
+@keyframes tg-dance { 0%,100% { transform: rotate(-14deg) translateY(0) } 50% { transform: rotate(14deg) translateY(-10px) } }
+.a-pop, .a-clink { animation: tg-pop-a 1.4s ease-in-out infinite }
+@keyframes tg-pop-a { 0%,100% { transform: scale(1) } 15% { transform: scale(1.35) } 30% { transform: scale(.95) } }
+.a-pulse { animation: tg-pulse-a 1s ease-in-out infinite }
+@keyframes tg-pulse-a { 50% { transform: scale(1.15); opacity: .7 } }
+.a-drop { animation: tg-drop .7s cubic-bezier(.5,0,.5,1.6) backwards, tg-bob 1.6s ease-in-out .7s infinite }
+@keyframes tg-drop { from { transform: translateY(-160px) } }
+.a-droop { animation: tg-droop 1.6s ease-in-out infinite }
+@keyframes tg-droop { 50% { transform: translateY(6px) scaleY(.85) rotate(-6deg) } }
+.a-nod { animation: tg-nod 1s ease-in-out infinite }
+@keyframes tg-nod { 50% { transform: rotate(8deg) translateY(3px) } }
+
+/* chance cards */
+.tg-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+.tg-ccard { position: relative; font: inherit; text-align: left; cursor: pointer; padding: 8px 9px; border-radius: 8px;
+  border: 2px solid var(--foreground); background: var(--card); color: var(--card-foreground);
+  box-shadow: 3px 3px 0 var(--foreground); transition: transform .15s, box-shadow .15s, opacity .3s }
+.tg-ccard:hover:not(:disabled) { transform: translateY(-3px) rotate(-1.5deg) }
+.tg-ccard:focus-visible { outline: 3px solid color-mix(in oklch, var(--ring) 50%, transparent); outline-offset: 2px }
+.tg-ccard .ci { font-size: 20px; line-height: 1 }
+.tg-ccard b { display: block; font-size: 12px; margin-top: 4px }
+.tg-ccard .cd { display: block; font-size: 11px; color: var(--muted-foreground); line-height: 1.35; margin-top: 2px }
+.tg-ccard.armed { background: var(--chart-1); color: oklch(0.2 0.03 165); transform: translateY(-6px) rotate(-2deg); animation: tg-armed 1s ease-in-out infinite }
+.tg-ccard.armed .cd { color: oklch(0.3 0.04 165) }
+@keyframes tg-armed { 50% { transform: translateY(-9px) rotate(2deg) } }
+.tg-ccard.used { opacity: .35; box-shadow: none; transform: none; cursor: not-allowed; filter: grayscale(1) }
+.tg-ccard.used::after { content: "사용함"; position: absolute; right: 6px; top: 6px; font-size: 10px; font-weight: 800; border: 1.5px solid currentColor; border-radius: 4px; padding: 0 4px; transform: rotate(10deg) }
+.tg-ccard.flip { animation: tg-flip .5s }
+@keyframes tg-flip { 50% { transform: rotateY(90deg) scale(1.1) } }
+.tg-ccard:disabled:not(.used) { cursor: default }
+
+/* role picker */
+.tg-role { text-align: left; padding: 18px; border-radius: calc(var(--radius) * 1.4); border: 2px solid var(--border); background: var(--card); color: var(--card-foreground); cursor: pointer; font: inherit; display: flex; gap: 14px; align-items: center; transition: border-color .2s, transform .15s }
+.tg-role:hover { transform: translateY(-2px) }
+.tg-role[aria-checked="true"] { border-color: var(--primary) }
+.tg-role:focus-visible { outline: 3px solid color-mix(in oklch, var(--ring) 50%, transparent); outline-offset: 2px }
+.tg-role .ico { font-size: 34px; line-height: 1 }
+.tg-role b { font-size: 17px }
+
+/* scenario picker */
+.tg-scenario { display: flex; gap: 14px; align-items: flex-start; text-align: left; font: inherit; width: 100%; border: 2px solid var(--border); border-radius: calc(var(--radius) * 1.4); padding: 18px; background: var(--card); color: var(--card-foreground); cursor: pointer }
+.tg-scenario[aria-checked="true"] { border-color: var(--primary) }
+.tg-scenario .ico { font-size: 34px; line-height: 1 }
+
+/* waiting */
+.tg-bounce { display: flex; gap: 6px; justify-content: center; margin: 8px 0 }
+.tg-bounce i { width: 10px; height: 10px; border-radius: 99px; background: var(--primary); display: block; animation: tg-bounce 1s infinite }
+.tg-bounce i:nth-child(2) { animation-delay: .15s }
+.tg-bounce i:nth-child(3) { animation-delay: .3s }
+@keyframes tg-bounce { 0%,100% { transform: translateY(0); opacity: .4 } 50% { transform: translateY(-10px); opacity: 1 } }
+
+/* ending */
+.tg-ending { text-align: center; position: relative; overflow: hidden }
+.tg-ending .big { font-size: 64px; line-height: 1; margin: 6px 0 }
+.tg-ending .big.rise { animation: tg-rise .9s cubic-bezier(.2,1.4,.4,1) }
+@keyframes tg-rise { from { transform: translateY(40px) scale(.4); opacity: 0 } }
+.tg-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden }
+.tg-confetti i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; opacity: 0; animation: tg-fall 2.2s ease-in forwards }
+@keyframes tg-fall { 0% { opacity: 1; transform: translateY(0) rotate(0) } 100% { opacity: 0; transform: translateY(420px) rotate(540deg) } }
+.tg-score { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums }
+.tg-calc { font-size: 13px; color: var(--muted-foreground); font-variant-numeric: tabular-nums }
+.tg-win { background: color-mix(in oklch, var(--chart-2) 22%, var(--background)); border-color: color-mix(in oklch, var(--chart-3) 45%, transparent); color: var(--chart-5) }
+
+/* host big screen */
+.tg-qr { aspect-ratio: 1; width: 100%; display: grid; place-items: center; background: #fff; border-radius: var(--radius); padding: 8px }
+.tg-qr img { width: 100%; height: 100%; image-rendering: pixelated }
+.tg-join-code { font-weight: 700; letter-spacing: .12em; text-align: center; font-variant-numeric: tabular-nums; line-height: 1 }
+.tg-ring { width: 220px; height: 220px; border-radius: 99px; display: grid; place-items: center; margin: 0 auto;
+  background: conic-gradient(var(--chart-3) calc(var(--p) * 1%), var(--muted) 0) }
+.tg-ring > div { width: 172px; height: 172px; border-radius: 99px; background: var(--card); display: grid; place-items: center; text-align: center }
+.tg-ring b { font-size: 52px; font-variant-numeric: tabular-nums }
+.tg-chips { display: flex; flex-wrap: wrap; gap: 8px }
+.tg-chip { padding: 6px 12px; border-radius: 99px; background: var(--secondary); border: 1px solid var(--border); font-size: 18px; animation: tg-chip-in .4s backwards }
+@keyframes tg-chip-in { from { opacity: 0; transform: scale(.6) } }
+.tg-stat { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 22px }
+.tg-stat b { font-size: 30px; font-variant-numeric: tabular-nums }
+.tg-stat:last-child { border-bottom: 0 }
+
+/* ranking */
+.tg-rank { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--background) }
+.tg-rank.pending { opacity: 0; transform: translateY(14px) }
+.tg-rank.in { animation: tg-rank-in .5s forwards }
+@keyframes tg-rank-in { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
+.tg-rank .n { font-weight: 700; font-size: 18px; text-align: center; font-variant-numeric: tabular-nums }
+.tg-rank.top { border-color: var(--primary); border-width: 2px }
+.tg-rank .nick { font-weight: 600 }
+.tg-rank .sub { font-size: 12px; color: var(--muted-foreground) }
+.tg-rank .pts { font-weight: 700; font-variant-numeric: tabular-nums }
+.tg-crown { display: inline-block; animation: tg-crown 1.4s ease-in-out infinite }
+@keyframes tg-crown { 50% { transform: rotate(-12deg) translateY(-2px) } }
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="tg-"], [class*="tg-"]::before, [class*="tg-"]::after,
+  [class*="tg-"] *, [class*="tg-"] *::before, [class*="tg-"] *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .tg-rank.pending { opacity: 1; transform: none }
+  .tg-delta, .tg-burst, .tg-confetti { display: none }
+}

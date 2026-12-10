@@ -132,13 +132,18 @@ export function getResults(gameId: string) {
   return rpc<Results | null>("tg_results", { p_game_id: gameId });
 }
 
-/** Calls `onChange` whenever the database says this topic changed. Returns unsubscribe. */
+/**
+ * Calls `onChange` whenever the database says this topic changed, and once more
+ * when the subscription (re)connects so nothing changed meanwhile is missed.
+ */
 export function subscribeToChanges(topic: string, onChange: () => void): () => void {
   const supabase = getSupabase();
   const channel = supabase
     .channel(topic)
     .on("broadcast", { event: "changed" }, () => onChange())
-    .subscribe();
+    .subscribe((status) => {
+      if (status === "SUBSCRIBED") onChange();
+    });
   return () => {
     void supabase.removeChannel(channel);
   };
