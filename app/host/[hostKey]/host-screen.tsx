@@ -10,8 +10,17 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { GameApiError, getHostView, hostTopic, revealResults, type HostView } from "@/lib/game/api";
+import { Input } from "@/components/ui/input";
+import {
+  GameApiError,
+  getHostView,
+  hostTopic,
+  revealResults,
+  setExpectedPlayers,
+  type HostView,
+} from "@/lib/game/api";
 import { useLive, useOrigin } from "@/lib/game/hooks";
+import { EXPECTED_PLAYERS_MAX, headcountTarget, parseExpectedPlayers } from "@/lib/game/rules";
 import { getScenario } from "@/lib/game/scenarios";
 
 function formatCode(code: string) {
@@ -32,12 +41,109 @@ function Header({ view }: { view: HostView }) {
   );
 }
 
-function Live({ view, onReveal, revealing }: { view: HostView; onReveal: () => void; revealing: boolean }) {
+/** Shows the headcount target and lets the host change or clear it before the reveal. */
+function Headcount({ hostKey, expected, onSaved }: { hostKey: string; expected: number | null; onSaved: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    const parsed = parseExpectedPlayers(draft);
+    if (!parsed.ok) {
+      setProblem(`1–${EXPECTED_PLAYERS_MAX}명 사이로 넣어 주세요.`);
+      return;
+    }
+    setSaving(true);
+    setProblem(null);
+    try {
+      await setExpectedPlayers(hostKey, parsed.value);
+      setEditing(false);
+      onSaved();
+    } catch {
+      setProblem("저장하지 못했어요. 다시 눌러 주세요.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!editing) {
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground 2xl:text-xl">
+        <span data-testid="expected-players">{expected === null ? "참여 인원을 정하지 않았어요" : `참여 인원 ${expected}명`}</span>
+        <Button
+          variant="outline"
+          size="sm"
+          className="2xl:h-10 2xl:px-4 2xl:text-lg"
+          onClick={() => {
+            setDraft(expected === null ? "" : String(expected));
+            setProblem(null);
+            setEditing(true);
+          }}
+        >
+          {expected === null ? "인원 정하기" : "바꾸기"}
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={save} className="flex flex-wrap items-center gap-2 text-sm 2xl:text-xl" noValidate>
+      <label htmlFor="host-expected" className="text-muted-foreground">
+        참여 인원
+      </label>
+      <Input
+        id="host-expected"
+        inputMode="numeric"
+        autoComplete="off"
+        autoFocus
+        value={draft}
+        placeholder="비우면 정하지 않음"
+        onChange={(event) => setDraft(event.target.value.replace(/\D/g, "").slice(0, 3))}
+        aria-invalid={problem ? true : undefined}
+        className="h-9 w-40 2xl:h-11 2xl:text-lg"
+      />
+      <Button type="submit" size="sm" disabled={saving} className="2xl:h-10 2xl:px-4 2xl:text-lg">
+        {saving ? "저장 중…" : "저장"}
+      </Button>
+      <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)} className="2xl:h-10 2xl:text-lg">
+        취소
+      </Button>
+      {problem ? (
+        <span className="w-full text-destructive" role="alert">
+          {problem}
+        </span>
+      ) : null}
+    </form>
+  );
+}
+
+function doneMessage(joined: number, finished: number, expected: number | null) {
+  if (joined === 0) return "아직 아무도 들어오지 않았어요";
+  if (expected !== null && joined < expected) return `아직 ${expected - joined}명이 더 들어올 수 있어요`;
+  if (finished === joined) return "모두 다 풀었어요";
+  return "아직 푸는 사람은 지금까지의 점수로 결과에 들어갑니다";
+}
+
+function Live({
+  view,
+  hostKey,
+  onReveal,
+  onChanged,
+  revealing,
+}: {
+  view: HostView;
+  hostKey: string;
+  onReveal: () => void;
+  onChanged: () => void;
+  revealing: boolean;
+}) {
   const origin = useOrigin();
   const joinUrl = origin ? `${origin}/?code=${view.game.joinCode}` : "";
   const { joined, lead, member, finished } = view.counts;
-  const progress = joined ? Math.round((finished / joined) * 100) : 0;
-  const allDone = joined > 0 && finished === joined;
+  const expected = view.game.expectedPlayers ?? null;
+  const target = headcountTarget(joined, expected);
+  const progress = target ? Math.round((finished / target) * 100) : 0;
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(300px,30%)_1fr] 2xl:gap-8">
@@ -59,7 +165,7 @@ function Live({ view, onReveal, revealing }: { view: HostView; onReveal: () => v
               <div>
                 <div>
                   <b data-testid="finished-count">{finished}</b>
-                  <span className="text-2xl text-muted-foreground"> / {joined}</span>
+                  <span className="text-2xl text-muted-foreground" data-testid="finished-target"> / {target}</span>
                   <div className="text-base text-muted-foreground">명 완료</div>
                 </div>
               </div>
@@ -67,7 +173,10 @@ function Live({ view, onReveal, revealing }: { view: HostView; onReveal: () => v
             <div>
               <div className="tg-stat">
                 <span>입장</span>
-                <b data-testid="joined-count">{joined}명</b>
+                <b data-testid="joined-count">
+                  {joined}
+                  {expected !== null ? <span className="tg-of"> / {expected}명</span> : "명"}
+                </b>
               </div>
               <div className="tg-stat">
                 <span>👔 팀장 역할</span>
@@ -100,13 +209,21 @@ function Live({ view, onReveal, revealing }: { view: HostView; onReveal: () => v
             )}
           </CardContent>
         </Card>
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          <span className="text-sm text-muted-foreground 2xl:text-xl">
-            {allDone ? "모두 다 풀었어요" : "아직 푸는 사람은 지금까지의 점수로 결과에 들어갑니다"}
-          </span>
-          <Button size="lg" className="h-12 px-6 text-base 2xl:h-16 2xl:px-10 2xl:text-2xl" onClick={onReveal} disabled={revealing || joined === 0}>
-            {revealing ? "공개하는 중…" : "결과 공개"}
-          </Button>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Headcount hostKey={hostKey} expected={expected} onSaved={onChanged} />
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <span className="text-sm text-muted-foreground 2xl:text-xl" data-testid="done-message">
+              {doneMessage(joined, finished, expected)}
+            </span>
+            <Button
+              size="lg"
+              className="h-12 px-6 text-base 2xl:h-16 2xl:px-10 2xl:text-2xl"
+              onClick={onReveal}
+              disabled={revealing || joined === 0}
+            >
+              {revealing ? "공개하는 중…" : "결과 공개"}
+            </Button>
+          </div>
         </div>
       </div>
     </div>
@@ -189,7 +306,7 @@ export function HostScreen({ hostKey }: { hostKey: string }) {
           <AlertDescription>결과를 공개하지 못했어요. 한 번 더 눌러 주세요.</AlertDescription>
         </Alert>
       ) : null}
-      {view.game.revealedAt ? <Results view={view} /> : <Live view={view} onReveal={reveal} revealing={revealing} />}
+      {view.game.revealedAt ? <Results view={view} /> : <Live view={view} hostKey={hostKey} onReveal={reveal} onChanged={live.refresh} revealing={revealing} />}
     </main>
   );
 }

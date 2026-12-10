@@ -7,16 +7,18 @@ import { Brand } from "@/components/game/brand";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { createGame, GameApiError } from "@/lib/game/api";
-import { SITUATIONS_PER_RUN } from "@/lib/game/rules";
+import { EXPECTED_PLAYERS_MAX, parseExpectedPlayers, SITUATIONS_PER_RUN } from "@/lib/game/rules";
 import { SCENARIOS } from "@/lib/game/scenarios";
 
 export function HostOpen() {
   const router = useRouter();
   const [workshopName, setWorkshopName] = useState("");
   const [scenarioId, setScenarioId] = useState(SCENARIOS[0].id);
+  const [expected, setExpected] = useState("");
+  const [expectedInvalid, setExpectedInvalid] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,10 +29,16 @@ export function HostOpen() {
       setError("워크샵 이름을 넣어 주세요.");
       return;
     }
+    const headcount = parseExpectedPlayers(expected);
+    if (!headcount.ok) {
+      setExpectedInvalid(true);
+      return;
+    }
+    setExpectedInvalid(false);
     setPending(true);
     setError(null);
     try {
-      const game = await createGame(name, scenarioId);
+      const game = await createGame(name, scenarioId, headcount.value);
       router.push(`/host/${game.hostKey}`);
     } catch (reason) {
       setPending(false);
@@ -62,6 +70,26 @@ export function HostOpen() {
               className="h-11 text-base"
               autoFocus
             />
+          </Field>
+          <Field data-invalid={expectedInvalid || undefined}>
+            <FieldLabel htmlFor="expected-players">참여 인원 (선택)</FieldLabel>
+            <Input
+              id="expected-players"
+              inputMode="numeric"
+              autoComplete="off"
+              value={expected}
+              placeholder="예: 20"
+              onChange={(event) => setExpected(event.target.value.replace(/\D/g, "").slice(0, 3))}
+              aria-invalid={expectedInvalid || undefined}
+              className="h-11 max-w-40 text-base"
+            />
+            {expectedInvalid ? (
+              <FieldError>참여 인원은 1–{EXPECTED_PLAYERS_MAX}명 사이로 넣어 주세요.</FieldError>
+            ) : (
+              <FieldDescription>
+                넣으면 큰 화면에 &ldquo;입장 12 / 20명&rdquo;처럼 나와요. 비워 둬도 되고, 게임을 연 뒤에도 바꿀 수 있어요.
+              </FieldDescription>
+            )}
           </Field>
           <FieldSet>
             <FieldLegend variant="label">시나리오</FieldLegend>

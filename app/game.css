@@ -194,6 +194,7 @@
 .tg-stat { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 22px }
 .tg-stat b { font-size: 30px; font-variant-numeric: tabular-nums }
 .tg-stat:last-child { border-bottom: 0 }
+.tg-stat .tg-of { font-size: .6em; color: var(--muted-foreground) }
 
 /* ranking */
 .tg-rank { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--background) }

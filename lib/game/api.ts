@@ -9,6 +9,7 @@ export type GameErrorCode =
   | "nickname_taken"
   | "nickname_invalid"
   | "workshop_name_invalid"
+  | "expected_players_invalid"
   | "player_not_found"
   | "unknown";
 
@@ -19,6 +20,7 @@ const KNOWN: readonly GameErrorCode[] = [
   "nickname_taken",
   "nickname_invalid",
   "workshop_name_invalid",
+  "expected_players_invalid",
   "player_not_found",
 ];
 
@@ -52,7 +54,8 @@ export type GameSummary = {
 };
 
 export type HostView = {
-  game: GameSummary & { joinCode: string };
+  /** expectedPlayers: the host's headcount target, or null when not set */
+  game: GameSummary & { joinCode: string; expectedPlayers: number | null };
   counts: Counts;
   nicknames: string[];
   ranking: RankRow[] | null;
@@ -84,11 +87,17 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 
-export function createGame(workshopName: string, scenarioId: string) {
+export function createGame(workshopName: string, scenarioId: string, expectedPlayers: number | null = null) {
   return rpc<{ gameId: string; hostKey: string; joinCode: string }>("tg_create_game", {
     p_workshop_name: workshopName,
     p_scenario_id: scenarioId,
+    p_expected_players: expectedPlayers,
   });
+}
+
+/** Changes the headcount target; null clears it. */
+export function setExpectedPlayers(hostKey: string, expectedPlayers: number | null) {
+  return rpc<HostView>("tg_set_expected_players", { p_host_key: hostKey, p_expected_players: expectedPlayers });
 }
 
 export function getHostView(hostKey: string) {

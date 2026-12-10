@@ -14,6 +14,7 @@ import {
   joinGame,
   revealResults,
   saveRun,
+  setExpectedPlayers,
   startRole,
 } from "@/lib/game/api";
 import { advance, choose, startRun } from "@/lib/game/engine";
@@ -99,6 +100,24 @@ describe.skipIf(!configured)("게임 데이터 API (실제 Supabase)", () => {
     expect(bobView.result).toEqual({ rank: 1, roleTotal: 1 });
     const results = await getResults(game.gameId);
     expect(results?.ranking).toEqual(ranking);
+  }, 30_000);
+
+  test("진행자는 참여 인원을 정하고, 바꾸고, 비울 수 있고 입장은 막히지 않는다", async () => {
+    const plain = await createGame("인원 없는 워크샵", "quarter-close");
+    expect((await getHostView(plain.hostKey)).game.expectedPlayers).toBeNull();
+
+    const game = await createGame("인원 테스트 워크샵", "factory-automation", 1);
+    expect((await getHostView(game.hostKey)).game.expectedPlayers).toBe(1);
+    await joinGame(game.joinCode, "인원하나");
+    await joinGame(game.joinCode, "인원둘"); // 정한 인원을 넘어도 들어온다
+    expect((await getHostView(game.hostKey)).counts.joined).toBe(2);
+
+    expect((await setExpectedPlayers(game.hostKey, 30)).game.expectedPlayers).toBe(30);
+    expect((await setExpectedPlayers(game.hostKey, null)).game.expectedPlayers).toBeNull();
+    expect(await errorCode(setExpectedPlayers(game.hostKey, 0))).toBe("expected_players_invalid");
+    expect(await errorCode(setExpectedPlayers(game.hostKey, 501))).toBe("expected_players_invalid");
+    expect(await errorCode(setExpectedPlayers("없는-진행자-키", 10))).toBe("game_not_found");
+    expect(await errorCode(createGame("잘못된 인원", "quarter-close", 0))).toBe("expected_players_invalid");
   }, 30_000);
 
   test("공개용 키로는 게임 테이블을 직접 읽거나 고칠 수 없다", async () => {

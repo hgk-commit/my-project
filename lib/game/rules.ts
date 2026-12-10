@@ -11,6 +11,23 @@ export const TIMEOUT_PENALTY = 5;
 export const FOLLOW_UP_DISTANCE = 2;
 export const PROMOTION_THRESHOLD = 110;
 export const BOOST_AMOUNT = 10;
+/** Range the host may give as the expected headcount (matches the database check). */
+export const EXPECTED_PLAYERS_MIN = 1;
+export const EXPECTED_PLAYERS_MAX = 500;
+
+/** Reads a headcount typed by the host: "" means not set, anything else must be a whole number in range. */
+export function parseExpectedPlayers(raw: string): { ok: true; value: number | null } | { ok: false } {
+  const text = raw.trim();
+  if (!text) return { ok: true, value: null };
+  if (!/^\d+$/.test(text)) return { ok: false };
+  const value = Number(text);
+  return value >= EXPECTED_PLAYERS_MIN && value <= EXPECTED_PLAYERS_MAX ? { ok: true, value } : { ok: false };
+}
+
+/** What the big screen counts against: the target, or everyone who joined once more people came than expected. */
+export function headcountTarget(joined: number, expected: number | null): number {
+  return expected === null ? joined : Math.max(expected, joined);
+}
 
 export type RoleInfo = {
   name: string;
