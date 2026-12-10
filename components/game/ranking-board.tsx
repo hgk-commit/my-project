@@ -18,6 +18,8 @@ type Props = {
   animate: boolean;
   /** changing this replays the reveal */
   replayKey?: number;
+  /** nickname to mark as "나" (demo mode) */
+  highlight?: string;
 };
 
 function useRevealCount(total: number, animate: boolean, replayKey: number) {
@@ -40,7 +42,7 @@ function useRevealCount(total: number, animate: boolean, replayKey: number) {
   return instant ? total : shown;
 }
 
-export function RankingBoard({ ranking, animate, replayKey = 0 }: Props) {
+export function RankingBoard({ ranking, animate, replayKey = 0, highlight }: Props) {
   const byRole = Object.fromEntries(
     ROLES.map((role) => [role, ranking.filter((row) => row.role === role).sort((x, y) => x.rank - y.rank)]),
   ) as Record<Role, RankRow[]>;
@@ -80,7 +82,12 @@ export function RankingBoard({ ranking, animate, replayKey = 0 }: Props) {
                         key={row.nickname}
                         data-testid="rank-row"
                         data-visible={isIn}
-                        className={cn("tg-rank", row.rank === 1 && "top", isIn ? "in" : "pending")}
+                        className={cn(
+                          "tg-rank",
+                          row.rank === 1 && "top",
+                          row.nickname === highlight && "me",
+                          isIn ? "in" : "pending",
+                        )}
                         aria-hidden={!isIn}
                       >
                         <span className="n">
@@ -93,7 +100,10 @@ export function RankingBoard({ ranking, animate, replayKey = 0 }: Props) {
                           )}
                         </span>
                         <span>
-                          <div className="nick">{row.nickname}</div>
+                          <div className="nick">
+                            {row.nickname}
+                            {row.nickname === highlight ? <span className="tg-me">나</span> : null}
+                          </div>
                           <div className="sub">
                             {row.answered < SITUATIONS_PER_RUN
                               ? `${row.answered}/${SITUATIONS_PER_RUN}에서 공개`

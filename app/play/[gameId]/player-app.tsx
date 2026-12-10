@@ -6,8 +6,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { SituationPanel } from "@/app/play/[gameId]/situation-panel";
 import { EndingCard } from "@/components/game/ending-card";
 import { Gauges } from "@/components/game/gauges";
+import { RunStatus, Shell } from "@/components/game/play-shell";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -20,27 +20,13 @@ import {
 } from "@/lib/game/api";
 import { isFinished, startRun, type RunState } from "@/lib/game/engine";
 import { useLive } from "@/lib/game/hooks";
-import { ROLE_INFO, SITUATIONS_PER_RUN } from "@/lib/game/rules";
+import { ROLE_INFO } from "@/lib/game/rules";
 import { getScenario } from "@/lib/game/scenarios";
 import { readLocalRun, readPlayerToken, saveLocalRun } from "@/lib/game/session";
 import { ROLES, type Role, type Scenario } from "@/lib/game/types";
 import { cn } from "@/lib/utils";
 
 const RETRY_MS = 3000;
-
-const SHELL_WIDTH = {
-  narrow: "max-w-[400px] lg:max-w-xl",
-  medium: "max-w-[400px] lg:max-w-3xl",
-  play: "max-w-[400px] lg:max-w-[1400px]",
-} as const;
-
-function Shell({ children, width = "narrow" }: { children: React.ReactNode; width?: keyof typeof SHELL_WIDTH }) {
-  return (
-    <main className={cn("mx-auto flex w-full flex-col gap-3 px-3 pt-4 pb-10 lg:gap-5 lg:px-8 lg:pt-10", SHELL_WIDTH[width])}>
-      {children}
-    </main>
-  );
-}
 
 function useToken(gameId: string) {
   return useSyncExternalStore(
@@ -164,30 +150,14 @@ function Playing({
   failing: boolean;
   onChange: (next: RunState) => void;
 }) {
-  const info = ROLE_INFO[run.role];
-  const delta = run.resolution ? { da: run.resolution.da, db: run.resolution.db, key: `${run.index}` } : null;
   const status = (
-    <div className="tg-status">
-      <div className="flex items-center justify-between">
-        <Badge variant="secondary" className="lg:h-7 lg:px-3 lg:text-sm">
-          {info.icon} {info.name}
-        </Badge>
-        <span className="text-sm text-muted-foreground lg:text-base" data-testid="situation-count">
-          {run.index + 1} / {SITUATIONS_PER_RUN}
-        </span>
-      </div>
-      <div className="tg-dots" aria-hidden>
-        {Array.from({ length: SITUATIONS_PER_RUN }, (_, k) => (
-          <i key={k} className={cn(k < run.index && "done", k === run.index && "now")} />
-        ))}
-      </div>
-      <Gauges labels={info.gauges} a={run.a} b={run.b} delta={delta} />
+    <RunStatus run={run}>
       {failing ? (
         <p className="text-xs text-muted-foreground" role="status">
           연결이 불안정해 저장을 다시 시도하는 중이에요. 계속 진행해도 괜찮아요.
         </p>
       ) : null}
-    </div>
+    </RunStatus>
   );
   return (
     <Shell width="play">

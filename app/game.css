@@ -203,7 +203,7 @@
 @keyframes tg-rank-in { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
 .tg-rank .n { font-weight: 700; font-size: 18px; text-align: center; font-variant-numeric: tabular-nums }
 .tg-rank.top { border-color: var(--primary); border-width: 2px }
-.tg-rank .nick { font-weight: 600 }
+.tg-rank .nick { font-weight: 600; word-break: keep-all }
 .tg-rank .sub { font-size: 12px; color: var(--muted-foreground) }
 .tg-rank .pts { font-weight: 700; font-variant-numeric: tabular-nums }
 .tg-crown { display: inline-block; animation: tg-crown 1.4s ease-in-out infinite }
@@ -239,6 +239,9 @@
 .tg-ring b { color: var(--primary) }
 .tg-chip { border: 2px solid var(--border); background: color-mix(in oklch, var(--chart-1) 22%, var(--card)) }
 .tg-rank { border: 2px solid var(--border); border-radius: 16px; background: var(--card) }
+.tg-rank.me { background: color-mix(in oklch, var(--primary) 10%, var(--card)); border-color: var(--primary) }
+.tg-me { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: 11px; line-height: 18px; vertical-align: 2px }
+.tg-demo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--secondary); font-size: 14px }
 .tg-rank.top { background: color-mix(in oklch, var(--chart-2) 25%, var(--card)) }
 .tg-qr { border-radius: 20px }
 
